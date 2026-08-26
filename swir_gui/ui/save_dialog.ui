@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>SaveDialog</class>
+ <widget class="QDialog" name="SaveDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>460</width>
+    <height>420</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>画像保存</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QFormLayout" name="formLayout">
+     <item row="0" column="0">
+      <widget class="QLabel" name="dataTypeCaption">
+       <property name="text">
+        <string>データ種別</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QComboBox" name="dataTypeCombo">
+       <item>
+        <property name="text">
+         <string>16bit 生データ (SDK)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>8bit 表示画像 (Qt)</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="formatCaption">
+       <property name="text">
+        <string>形式</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QComboBox" name="formatCombo"/>
+     </item>
+     <item row="2" column="0">
+      <widget class="QLabel" name="namingCaption">
+       <property name="text">
+        <string>命名</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QComboBox" name="namingCombo">
+       <item>
+        <property name="text">
+         <string>自動命名（フォルダ＋日時）</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>都度ダイアログで選択</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="folderCaption">
+       <property name="text">
+        <string>保存先フォルダ</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1">
+      <layout class="QHBoxLayout" name="folderLayout">
+       <item>
+        <widget class="QLineEdit" name="folderEdit"/>
+       </item>
+       <item>
+        <widget class="QPushButton" name="browseButton">
+         <property name="text">
+          <string>参照...</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item row="4" column="0">
+      <widget class="QLabel" name="prefixCaption">
+       <property name="text">
+        <string>ファイル名接頭</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="1">
+      <widget class="QLineEdit" name="prefixEdit">
+       <property name="text">
+        <string>swir_</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QPushButton" name="singleButton">
+     <property name="text">
+      <string>スナップショット保存（1枚）</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="burstGroup">
+     <property name="title">
+      <string>連番保存</string>
+     </property>
+     <layout class="QGridLayout" name="burstLayout">
+      <item row="0" column="0">
+       <widget class="QLabel" name="countCaption">
+        <property name="text">
+         <string>枚数</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QSpinBox" name="countSpin">
+        <property name="minimum">
+         <number>1</number>
+        </property>
+        <property name="maximum">
+         <number>100000</number>
+        </property>
+        <property name="value">
+         <number>10</number>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="intervalCaption">
+        <property name="text">
+         <string>間隔 (ms)</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QSpinBox" name="intervalSpin">
+        <property name="minimum">
+         <number>0</number>
+        </property>
+        <property name="maximum">
+         <number>60000</number>
+        </property>
+        <property name="value">
+         <number>100</number>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QPushButton" name="burstStartButton">
+        <property name="text">
+         <string>連番開始</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QPushButton" name="burstStopButton">
+        <property name="text">
+         <string>停止</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="saveStatusLabel">
+     <property name="styleSheet">
+      <string notr="true">color: #606060;</string>
+     </property>
+     <property name="text">
+      <string>準備完了</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Close</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
