@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ODT 再構成手法の調査</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]})"></script>
+<style>
+/* Layout: theory.html と同じ 1 カラムの技術レポート。本文は約 44em、図と表は 1040px まで広げる */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --fg: #131b20; --muted: #56636b; --line: #c9d2d7;
+  --beam: #12873f; --sim: #3d50c4; --sample: #b95a45; --medium: #d8e9f1;
+  --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  --font-body: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+    --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --medium: #17303a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+  --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --medium: #17303a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.85; padding: 40px max(16px, env(safe-area-inset-left, 0px)) 80px;
+}
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 52px; }
+header, section { display: grid; gap: 16px; min-width: 0; }
+.prose { max-width: 44em; display: grid; gap: 0.85em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.4em; }
+li + li { margin-top: 0.3em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.4; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+h2 { font-size: 1.4rem; padding-top: 18px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin-top: 8px; }
+a { color: var(--sim); }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+.lead { font-size: 1.05rem; }
+.note { color: var(--muted); font-size: 13.5px; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+.cite { white-space: nowrap; font-size: 0.86em; color: var(--muted); }
+.cite a { color: var(--sim); text-decoration: none; }
+.cite a:hover { text-decoration: underline; }
+ol.refs { list-style: none; padding-left: 0; }
+ol.refs li { padding-left: 2.4em; text-indent: -2.4em; scroll-margin-top: 24px; }
+ol.refs li:target { background: var(--medium); }
+.ref-no { display: inline-block; width: 2.4em; text-indent: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tag { display: inline-block; text-indent: 0; font-size: 11.5px; line-height: 1.5; padding: 0 6px; margin-left: 4px;
+  border: 1px solid var(--beam); color: var(--beam); border-radius: 3px; white-space: nowrap; }
+.tag-mem { border-color: var(--muted); color: var(--muted); }
+.now { color: var(--sim); font-weight: 500; }
+dl.analogy { margin: 0; display: grid; gap: 12px; max-width: 44em; }
+dl.analogy dt { font-weight: 700; }
+dl.analogy dd { margin: 2px 0 0; padding-left: 1em; border-left: 2px solid var(--line); }
+.aside { max-width: 44em; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--sim);
+  border-radius: 6px; padding: 14px 18px; display: grid; gap: 0.75em; }
+.aside-title { font-family: var(--font-display); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; margin: 0.4em 0; }
+
+nav.toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; font-size: 14px; }
+nav.toc a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); padding: 2px 0; }
+nav.toc a:hover { color: var(--sim); border-bottom-color: var(--sim); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 18px 18px 14px; display: grid; gap: 12px; min-width: 0; break-inside: avoid; }
+.fig-scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--fg); }
+figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 62em; }
+figcaption b { color: var(--fg); font-weight: 500; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+thead th { font-weight: 500; color: var(--muted); font-size: 12.5px; background: var(--bg); }
+td.nw { white-space: nowrap; }
+
+/* SVG の部品 */
+svg text { font-family: var(--font-body); font-size: 12px; fill: var(--fg); }
+svg .t-muted { fill: var(--muted); } svg .t-sim { fill: var(--sim); } svg .t-small { font-size: 11px; }
+svg .t-mono { font-family: var(--font-mono); } svg .t-warn { fill: var(--sample); } svg .t-bold { font-weight: 700; }
+.box { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+.box-meas { fill: var(--medium); stroke: var(--fg); stroke-width: 1.2; }
+.s-line { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.s-axis { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.s-dash { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.s-sim { stroke: var(--sim); stroke-width: 2; fill: none; stroke-linejoin: round; }
+.f-band { fill: var(--beam); fill-opacity: 0.16; }
+.f-beam { fill: var(--beam); } .f-warn { fill: var(--sample); } .f-muted { fill: var(--muted); } .f-dot { fill: var(--sim); }
+.s-thin { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.s-contour { stroke: var(--line); stroke-width: 1.2; fill: none; }
+.s-ray { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.s-ray-in { stroke: var(--beam); stroke-width: 4; stroke-linecap: round; }
+.slab { fill: var(--sample); fill-opacity: 0.14; stroke: var(--sample); stroke-width: 1.2; }
+
+@media print {
+  body { background: #fff; padding: 0; font-size: 11pt; }
+  figure, .table-wrap { border-color: #ccc; }
+  nav.toc { display: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">odt-organoid · docs/recon_methods.html · 2026-10-29</p>
+  <h1>ODT 再構成手法の調査</h1>
+  <p class="lead prose">Step 4b の反復再構成を、直径 100 µm、さらに 500 µm へ広げたい。そのために、ほかにどんな再構成手法と最適化手法があるかを文献で調べた。再構成を 5 つの部品に分け、部品ごとに選択肢、長所と短所、このプロジェクトでの使いどころをまとめる。</p>
+  <p class="prose">はじめて読むときは、1 節の「たとえで言うと」を先に読むと、ほかの節が読みやすくなる。専門用語は 8 節の用語集にまとめた。</p>
+  <p class="note prose">理論の基礎 (フーリエ回折定理、BPM、Step 4b の仕組み) は <a href="theory.html">theory.html</a> にある。文献の書誌情報には、2026-10-29 に Web で確かめたものと、記憶によるものがある。区別は 9 節に示す。Web で確かめた文献も、読んだのは抄録と書誌だけで、本文は読んでいない。文献の性能に関する記述は、抄録にある報告をそのまま引いている。</p>
+  <nav class="toc" aria-label="目次">
+    <a href="#s0">0. まとめ</a>
+    <a href="#s1">1. 再構成を最適化問題として見る</a>
+    <a href="#s2">2. 順モデル</a>
+    <a href="#s3">3. データ項と局所解</a>
+    <a href="#s4">4. 正則化と制約</a>
+    <a href="#s5">5. 最適化アルゴリズム</a>
+    <a href="#s6">6. 大きな試料に向けて</a>
+    <a href="#s7">7. 進め方の提案</a>
+    <a href="#s8">8. 用語集</a>
+    <a href="#s9">9. 参考文献</a>
+  </nav>
+</header>
+
+<!-- ============================================================ -->
+<section id="s0">
+  <h2>0. まとめ</h2>
+  <div class="prose">
+    <p>反復再構成は、予測した場が測定に合うように、屈折率の体積を少しずつ動かす最適化である。部品は次の 5 つに分けられる (図 1)。最適化アルゴリズムはそのうちの 1 つにすぎず、結果はほかの部品の選び方にも大きく左右されるので、5 つすべてを調べた。</p>
+    <ul>
+      <li>順モデル</li>
+      <li>データ項</li>
+      <li>正則化と制約</li>
+      <li>最適化アルゴリズム</li>
+      <li>初期値と段階的な進め方</li>
+    </ul>
+    <p>いまの Step 4b の組み合わせは次のとおりで、直径 50 µm で成功している。</p>
+    <ul>
+      <li>順モデル：BPM</li>
+      <li>データ項：Rytov 型の損失</li>
+      <li>正則化と制約：TV と非負</li>
+      <li>最適化アルゴリズム：Adam</li>
+      <li>初期値：Rytov 再構成</li>
+    </ul>
+    <p>調べた範囲での見立ては次のとおり。</p>
+    <ol>
+      <li><b>順モデルの改良が最も効きそう。</b> BPM は、斜めに進む光の位相を少なく見積もる。今のコードでは照明光そのものも補正していないので、いちばん外側の 24 方向では、位相の遅れが 4 割以上小さく出る (2 節)。散乱光の誤差は直径とともに増え (Step 1)、直径 100 µm 以上では再構成の精度の上限を決める。第一候補は SSNP で、BPM と同じスライスの構造のまま置き換えられる (2 節)。</li>
+      <li><b>最適化アルゴリズムの変更は、収束を速める候補。</b> 候補は 2 つある。TV と非負をきちんと扱える近接勾配法 (FISTA) と、曲率を使う準ニュートン法 (L-BFGS) である。効果は問題によって違うので、同じ計算時間で比べる実験が要る (5 節)。</li>
+      <li><b>局所解の問題は、地震波インバージョンの「サイクルスキップ」と同じ形。</b> 予測と測定の波が 1 周期以上ずれて、偽の谷に落ちる現象である。対策として、低い周波数から段階的に解く方法が確立している。ODT では、粗い格子や小さい照明角から解くことに当たる (3 節)。</li>
+      <li><b>学習を使う正則化は、ミッシングコーンの補完に効く。</b> 試すなら、学習データを使わない方法 (Deep Image Prior、ニューラル場) からが安全 (4 節)。</li>
+      <li><b>500 µm 級に向けて、Pupil Phase Series を追う価値がある。</b> プレプリントの抄録によると、厚さ 180 µm のヒトオルガノイドを再構成している (6 節)。</li>
+    </ol>
+    <p>最初の一手は 2 つある。</p>
+    <ol>
+      <li>BPM に照明角の補正を入れる。数行の変更で済む。</li>
+      <li>逆問題の犯罪を避けた評価データを作る。</li>
+    </ol>
+    <p>今のように、データの生成と再構成に同じモデルを使うと、モデルの誤差が打ち消し合い、どの手法も実力以上に良く見える。斜めの照明の誤差が今まで表に出なかったのも、このためである。その状態では、手法を比べても意味がない。進め方の提案は 7 節にまとめた。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s1">
+  <h2>1. 再構成を最適化問題として見る</h2>
+  <div class="prose">
+    <p>反復再構成は、次の最小化問題を解く。</p>
+    \[ \widehat{\Delta n} \;=\; \mathop{\mathrm{arg\,min}}_{\Delta n \,\in\, \mathcal{C}} \;\; \sum_{m=1}^{M} D\!\left(F_m(\Delta n),\; y_m\right) \;+\; \lambda\, R(\Delta n) \]
+    <p>記号の意味は次のとおり。</p>
+    <ul>
+      <li>\(\Delta n\)：屈折率差の 3 次元体積</li>
+      <li>\(F_m\)：\(m\) 番目の照明で場を予測する順モデル。照明は \(M = 49\) 方向</li>
+      <li>\(y_m\)：測定した場</li>
+      <li>\(D\)：データ項</li>
+      <li>\(R\)：正則化。\(\lambda\) はその重み</li>
+      <li>\(\mathcal{C}\)：制約 (非負など) を満たす体積の集合</li>
+    </ul>
+    <p>BPM を順モデルにしたこの形の再構成は、Kamilov らが learning tomography として提案した <span class="cite">[<a href="#ref-1">1</a>, <a href="#ref-2">2</a>]</span>。Step 4a の Rytov 再構成や Born 再構成は、この特別な場合にあたる。\(F_m\) を線形に近似して一度で解いている。</p>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">たとえで言うと：透かし写真から立体を当てる</p>
+    <p>再構成は、見えない立体の形を、49 枚の透かし写真から当てる作業に似ている。手元にあるのは、「もしこの形なら、こう写るはず」を計算するシミュレーターだけである。進め方は次のとおり。</p>
+    <ol>
+      <li>仮の形を作る。</li>
+      <li>その形の写りを計算する。</li>
+      <li>本物の写真と比べる。</li>
+      <li>食い違いが減るように形を直す。</li>
+    </ol>
+    <p>これを何百回も繰り返す。5 つの部品は、次の役目にあたる。</p>
+    <dl class="analogy">
+      <dt>① 順モデル</dt><dd>「この形ならこう写る」を計算するシミュレーター。BPM はその 1 つ。</dd>
+      <dt>② データ項 (損失)</dt><dd>計算した写りと本物の写真の食い違いを、1 つの数にまとめる物差し。小さいほど合っている。</dd>
+      <dt>③ 正則化と制約</dt><dd>写真だけでは決まらない部分を埋めるための「好み」と「ルール」。好みの例は「なるべく平らな面がいい」、ルールの例は「屈折率は培地より低くならない」。</dd>
+      <dt>④ 最適化アルゴリズム</dt><dd>食い違いを減らすように、形をどう直していくかの手順。</dd>
+      <dt>⑤ 初期値と段階</dt><dd>どんな形から直し始めるか。手がかりをどの順で使うか。</dd>
+    </dl>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">たとえで言うと：霧の中の山下り</p>
+    <p>損失を地形の高さと見ると、最適化は霧の中の山下りになる。</p>
+    <ul>
+      <li><b>地図の座標。</b> 体積のボクセル 1 個 1 個の屈折率で、直径 100 µm の格子では約 4 億個ある。つまり、4 億次元の地形を歩くことになる。</li>
+      <li><b>見えるもの。</b> 霧で遠くは見えず、見えるのは足元の傾き (勾配) だけである。それを頼りに、低い方へ歩く。</li>
+      <li><b>傾きの求め方。</b> 勾配は自動微分で求める。順計算の数倍程度の計算で、すべてのボクセルの分がまとめて求まる (随伴法と同じ仕組み)。</li>
+      <li><b>落とし穴。</b> いちばん低い谷底が正解である。ところが、途中に小さなくぼみ (局所解) があると、そこで止まってしまう。</li>
+    </ul>
+    <p>3 節と 5 節では、このたとえを使って説明する。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 285" role="img" aria-label="反復再構成のループ。屈折率の推定から順モデルで場を予測し、データ項で測定と比べ、自動微分で勾配を求め、正則化を加えて更新則で推定を更新する。各部品の現在の選択を青で示す。">
+        <defs>
+          <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <!-- 上段: 推定 → 順モデル → データ項 ← 測定 -->
+        <rect class="box" x="30" y="40" width="190" height="74" rx="6"/>
+        <text x="125" y="70" text-anchor="middle" class="t-bold">屈折率の推定 Δn</text>
+        <text x="125" y="96" text-anchor="middle" class="t-sim t-small">⑤ 初期値: Rytov 再構成</text>
+
+        <rect class="box" x="290" y="40" width="180" height="74" rx="6"/>
+        <text x="380" y="70" text-anchor="middle" class="t-bold">① 順モデル</text>
+        <text x="380" y="96" text-anchor="middle" class="t-sim t-small">いま: BPM</text>
+
+        <rect class="box" x="550" y="40" width="180" height="74" rx="6"/>
+        <text x="640" y="70" text-anchor="middle" class="t-bold">② データ項</text>
+        <text x="640" y="96" text-anchor="middle" class="t-sim t-small">いま: Rytov 型</text>
+
+        <rect class="box-meas" x="800" y="40" width="170" height="74" rx="6"/>
+        <text x="885" y="70" text-anchor="middle" class="t-bold">測定した場</text>
+        <text x="885" y="96" text-anchor="middle" class="t-muted t-small">49 方向</text>
+
+        <!-- 下段: 更新則 ← 勾配 ← 正則化 -->
+        <rect class="box" x="290" y="190" width="180" height="74" rx="6"/>
+        <text x="380" y="220" text-anchor="middle" class="t-bold">④ 更新則</text>
+        <text x="380" y="246" text-anchor="middle" class="t-sim t-small">いま: Adam</text>
+
+        <rect class="box" x="550" y="190" width="180" height="74" rx="6"/>
+        <text x="640" y="220" text-anchor="middle" class="t-bold">勾配</text>
+        <text x="640" y="246" text-anchor="middle" class="t-muted t-small">自動微分 (随伴法と同じ)</text>
+
+        <rect class="box" x="800" y="190" width="170" height="74" rx="6"/>
+        <text x="885" y="220" text-anchor="middle" class="t-bold">③ 正則化と制約</text>
+        <text x="885" y="246" text-anchor="middle" class="t-sim t-small">いま: TV と非負</text>
+
+        <!-- 矢印 -->
+        <line class="s-line" x1="220" y1="77" x2="286" y2="77" marker-end="url(#ah1)"/>
+        <line class="s-line" x1="470" y1="77" x2="546" y2="77" marker-end="url(#ah1)"/>
+        <text x="508" y="66" text-anchor="middle" class="t-muted t-small">予測した場</text>
+        <line class="s-line" x1="800" y1="77" x2="734" y2="77" marker-end="url(#ah1)"/>
+        <line class="s-line" x1="640" y1="114" x2="640" y2="186" marker-end="url(#ah1)"/>
+        <text x="650" y="155" class="t-muted t-small">損失</text>
+        <line class="s-line" x1="800" y1="227" x2="734" y2="227" marker-end="url(#ah1)"/>
+        <text x="767" y="218" text-anchor="middle" class="t-muted t-small">TV 項</text>
+        <line class="s-line" x1="550" y1="227" x2="474" y2="227" marker-end="url(#ah1)"/>
+        <path class="s-line" d="M290,227 H125 V118" marker-end="url(#ah1)"/>
+        <text x="135" y="175" class="t-muted t-small">更新した Δn</text>
+      </svg>
+    </div>
+    <figcaption><b>図 1　反復再構成の 5 つの部品。</b> 屈折率の推定から順モデルで場を予測し、データ項で測定と比べる。その損失の勾配を自動微分で求め、更新則で推定を動かす。これを繰り返す。青字は Step 4b の今の選択。TV は損失に足して勾配に含め、非負は更新のあとに切り詰めている (<code>step4b_iterative.py</code>)。勾配の計算は、どの部品を入れ替えても自動微分で共通に使える。</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>部品</th><th>Step 4b の今の選択</th><th>見直すと変わること</th><th>節</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">① 順モデル</td><td>BPM (斜交座標、勾配チェックポイント)</td><td>予測の正確さ。大きな試料での精度の上限</td><td>2</td></tr>
+        <tr><td class="nw">② データ項</td><td>Rytov 型 (振幅の対数とアンラップした位相の差)</td><td>局所解への落ちやすさ</td><td>3</td></tr>
+        <tr><td class="nw">③ 正則化と制約</td><td>等方 TV (重み 0.01) と非負</td><td>ミッシングコーンの埋め方。雑音への強さ</td><td>4</td></tr>
+        <tr><td class="nw">④ 最適化アルゴリズム</td><td>Adam、学習率 3e-4、1 回の更新に 2 方向</td><td>収束の速さ。メモリ</td><td>5</td></tr>
+        <tr><td class="nw">⑤ 初期値と段階</td><td>Rytov 再構成と非負</td><td>局所解への落ちやすさ</td><td>3</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s2">
+  <h2>2. 順モデル</h2>
+  <div class="prose">
+    <p>反復再構成の精度は、順モデルが散乱をどれだけ正しく予測できるかで頭打ちになる。Step 1 では、BPM の場の誤差は半径 10、25、50 µm で 1.9、4.4、7.7% となり、半径にほぼ比例して増えた。</p>
+    <p>BPM は、試料を薄い板 (スライス) の重なりとみなし、次の 2 つを交互に繰り返す。</p>
+    <ol>
+      <li>光が板を 1 枚通るたびに、位相の遅れ \(k_0 \Delta n\, \Delta z\) を加える。遅れは、板の厚みと屈折率差に比例する。</li>
+      <li>均一な媒質の中を、次の板まで進める。</li>
+    </ol>
+    <p>誤差の原因の 1 つは、この位相の遅れが、光の進む向きによらず同じになることにある (図 2)。</p>
+    <ul>
+      <li>角度 \(\theta\) で斜めに進む光は、板の中を \(\Delta z / \cos\theta\) の長さだけ通る。正しい位相の遅れは \(k_0 \Delta n\, \Delta z / \cos\theta\) になる。</li>
+      <li>BPM は、向きによらず \(k_0 \Delta n\, \Delta z\) しか加えない。</li>
+    </ul>
+    <p>そのため、角度の大きい光ほど位相を少なく見積もる。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 290" role="img" aria-label="厚さ Δz の板を、まっすぐ進む光は Δz、角度 θ で斜めに進む光は Δz/cosθ の長さだけ通る。BPM はどちらにも同じ位相の遅れを加えるので、斜めの光の遅れを小さく見積もる。">
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <line class="s-thin" x1="440" y1="30" x2="560" y2="30" marker-start="url(#ah2)" marker-end="url(#ah2)"/>
+        <text x="500" y="20" text-anchor="middle" class="t-small t-muted">Δz (1 スライスの厚み)</text>
+        <rect class="slab" x="440" y="40" width="120" height="230"/>
+        <text x="500" y="64" text-anchor="middle" class="t-small">屈折率差 Δn</text>
+        <text x="500" y="80" text-anchor="middle" class="t-small">の薄い板</text>
+
+        <!-- 斜めに進む光 (θ = 30°) -->
+        <line class="s-ray" x1="340" y1="62.26" x2="640" y2="235.47" marker-end="url(#ah2)"/>
+        <line class="s-ray-in" x1="440" y1="120" x2="560" y2="189.28"/>
+        <line class="s-dash" x1="440" y1="120" x2="505" y2="120"/>
+        <path class="s-thin" d="M480,120 A40,40 0 0,1 474.64,140"/>
+        <text x="491" y="138" class="t-small">θ</text>
+        <text x="332" y="58" text-anchor="end">斜めに進む光</text>
+        <text x="652" y="239">板の中の道のり Δz / cosθ</text>
+
+        <!-- まっすぐ進む光 -->
+        <line class="s-ray" x1="300" y1="255" x2="700" y2="255" marker-end="url(#ah2)"/>
+        <line class="s-ray-in" x1="440" y1="255" x2="560" y2="255"/>
+        <text x="290" y="259" text-anchor="end">まっすぐ進む光</text>
+        <text x="712" y="259">板の中の道のり Δz</text>
+
+        <!-- 注記 -->
+        <text x="620" y="96">BPM が加える位相の遅れ：どちらも k₀Δn·Δz</text>
+        <text x="620" y="118" class="t-sim">正しい位相の遅れ：斜めの光は k₀Δn·Δz / cosθ</text>
+      </svg>
+    </div>
+    <figcaption><b>図 2　BPM が斜めの光の位相を少なく見積もる理由。</b> 光は左から右へ進む。厚さ Δz の板の中を、まっすぐ進む光は Δz の長さだけ、角度 θ で斜めに進む光は Δz / cosθ の長さだけ通る (緑の太線)。BPM は向きによらず同じ位相の遅れを加えるので、斜めの光の遅れを cosθ 倍に小さく見積もる。図は θ = 30° で描いた。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>今のコードでは、照明光そのものにもこの補正が入っていない (<code>odt/bpm.py</code> の 250 行目、<code>odt/inverse.py</code> の 90 行目)。斜交座標は、計算の枠を照明光の向きに沿って横にずらすだけで、位相の遅れは z の刻み \(\Delta z\) で計算している。照明の方向ごとに見積もると、次のようになる (培地の屈折率 1.337)。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>照明の方向</th><th>方向の数</th><th>照明 NA</th><th>培地の中での角度</th><th>BPM の位相の遅れ ÷ 正しい値</th></tr></thead>
+      <tbody>
+        <tr><td>中心</td><td>1</td><td>0</td><td>0°</td><td>100%</td></tr>
+        <tr><td>内側のリング</td><td>8</td><td>0.37</td><td>16°</td><td>96%</td></tr>
+        <tr><td>中間のリング</td><td>16</td><td>0.73</td><td>33°</td><td>84%</td></tr>
+        <tr><td>外側のリング</td><td>24</td><td>1.10</td><td>55°</td><td>57%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p>いちばん外側の 24 方向では、位相の遅れが 4 割以上小さく出る。それでも今まで問題にならなかった理由は 2 つある。</p>
+    <ul>
+      <li><b>誤差が打ち消し合っていた。</b> データの生成 (Step 3) と再構成 (Step 4b) が同じ BPM を使っている (逆問題の犯罪)。</li>
+      <li><b>斜めの照明を確かめていなかった。</b> Step 1 の Mie 解との比較は、垂直な照明だけだった。</li>
+    </ul>
+    <p>実際の測定データや、厳密なモデルで作ったデータを使うと、これは方向によって屈折率の見積もりが食い違う原因になる。</p>
+    <p>Step 4a で、Rytov 再構成は屈折率差を大きく過小評価した。その原因の一部も、これかもしれない。Rytov 再構成は、斜めの光の位相の遅れが \(1/\cos\theta\) 倍になるという正しい物理を前提にしている。ところがデータは、その遅れを小さく見積もる BPM で作っている。</p>
+    <p>照明光の分は、位相板の位相を照明ごとに \(1/\cos\theta_\text{ill}\) 倍すれば補える (本資料での提案)。それでも、照明と違う向きに散乱した光の誤差は残る。それまで正しく扱えるのが、次の表の SSNP などのモデルである。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>順モデル</th><th>中身</th><th>斜めの光</th><th>後方散乱</th><th>計算の重さ</th><th>文献</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">線形 (Born、Rytov)</td><td>1 回散乱だけを考える。フーリエ回折定理で一度に解ける</td><td>―</td><td>―</td><td>最も軽い</td><td class="nw"><span class="cite">[<a href="#ref-3">3</a>, <a href="#ref-4">4</a>]</span></td></tr>
+        <tr><td class="nw"><span class="now">BPM (今)</span></td><td>薄い位相板と、均一な媒質での伝搬を交互に繰り返す</td><td>角度が大きいほど誤差</td><td>扱えない</td><td>スライスごとに FFT が 2 回</td><td class="nw"><span class="cite">[<a href="#ref-1">1</a>, <a href="#ref-2">2</a>, <a href="#ref-5">5</a>]</span></td></tr>
+        <tr><td class="nw">SSNP</td><td>場とその z 微分を組にして伝搬させる。ヘルムホルツ方程式を z についての 2 階の式のまま解く</td><td>高 NA でも正確</td><td>本調査では未確認</td><td>場が 2 つになるので、BPM の 2 倍程度 (見積もり)</td><td class="nw"><span class="cite">[<a href="#ref-6">6</a>, <a href="#ref-7">7</a>]</span></td></tr>
+        <tr><td class="nw">多層 Born (MLB)</td><td>試料を厚みのある層に分け、層ごとに 1 次 Born 近似をかける</td><td>正確</td><td>扱える</td><td>BPM より重い</td><td class="nw"><span class="cite">[<a href="#ref-8">8</a>]</span></td></tr>
+        <tr><td class="nw">Lippmann–Schwinger 方程式</td><td>散乱の積分方程式を反復で厳密に解く。勾配は、同じ種類の方程式をもう 1 回解いて求める</td><td>厳密 (スカラー波)</td><td>扱える</td><td>照明ごとに 3 次元の場全体を反復で解くので重い</td><td class="nw"><span class="cite">[<a href="#ref-9">9</a>–<a href="#ref-11">11</a>]</span></td></tr>
+        <tr><td class="nw">修正 Born 級数 (CBS)</td><td>収束が保証された Born 級数で厳密に解く</td><td>厳密</td><td>扱える</td><td>試料が大きく屈折率差が大きいほど反復が増える</td><td class="nw"><span class="cite">[<a href="#ref-12">12</a>, <a href="#ref-13">13</a>]</span></td></tr>
+        <tr><td class="nw">Pupil Phase Series</td><td>瞳面で場所ごとに変わる位相変調を入れる。広角の精度とエネルギー保存を両立させたとする</td><td>正確 (抄録による)</td><td>本調査では未確認</td><td>厚い試料向け (抄録による)</td><td class="nw"><span class="cite">[<a href="#ref-14">14</a>]</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">ひとことで言うと</p>
+    <dl class="analogy">
+      <dt>線形 (Born、Rytov)</dt><dd>光は試料の中で 1 回しか曲がらないとみなす。計算は一瞬で済む。ただし、曲がった光がまた曲がる効果 (多重散乱) を取りこぼすので、厚い試料では外れる。</dd>
+      <dt>BPM</dt><dd>「薄い板を通る」と「少し進む」を交互に繰り返す。速いが、図 2 のとおり斜めの光に弱い。</dd>
+      <dt>SSNP</dt><dd>板ごとに、場の値に加えて「場が z 方向にどう変わっているか」も一緒に運ぶ。この 2 つがそろうと、斜めの光の位相の進み方を正しく計算できる。板を 1 枚ずつ進める点は BPM と同じ。</dd>
+      <dt>多層 Born</dt><dd>厚めの層ごとに「層の中では 1 回だけ曲がる」とみなし、層から層へ場を受け渡す。</dd>
+      <dt>Lippmann–Schwinger 方程式、修正 Born 級数</dt><dd>「曲がった光がまた曲がる」を、場が落ち着くまで試料全体で繰り返し計算する。部屋の中の反響が収まるまで追いかけるようなもので、厳密だが重い。</dd>
+      <dt>Pupil Phase Series</dt><dd>抄録の説明では、瞳面 (光の向きごとに場所が分かれる面) で、試料の場所ごとに変わる位相の補正を入れる。それによって、斜めの光の正確さとエネルギーの保存を両立させたとしている。仕組みの詳細は、本文を読んで確かめる必要がある。</dd>
+      <dt>後方散乱</dt><dd>試料で跳ね返って、来た向きに戻る光。透過光を測る ODT では弱いが、厚い試料では無視できなくなりうる。</dd>
+    </dl>
+  </div>
+
+  <div class="prose">
+    <h3>SSNP を第一候補にする理由</h3>
+    <ul>
+      <li><b>今のコードの多くをそのまま使える。</b> SSNP は BPM と同じくスライスを 1 枚ずつ進めるので、<code>odt/inverse.py</code> の勾配チェックポイントや斜交座標の仕組みを流用できる。</li>
+      <li><b>BPM の弱点がはっきり改善した報告がある。</b> Lim らは、BPM 版の learning tomography で大きく歪んだ構造を、SSNP 版ではっきり分解できたと報告している <span class="cite">[<a href="#ref-6">6</a>]</span>。検証には、多数の円柱の Mie 解と、細胞ファントムや赤血球 15 個の集まりの離散双極子近似を使っている。</li>
+      <li><b>高い照明角での精度。</b> Zhu らは、高い照明角での多重散乱を、SSNP が近軸近似のモデルより正確に計算できると報告している <span class="cite">[<a href="#ref-7">7</a>]</span>。</li>
+    </ul>
+
+    <h3>厳密なモデル</h3>
+    <p>Lippmann–Schwinger 方程式や修正 Born 級数による厳密なモデルは、BPM の近似に頼らない。代わりに、照明ごとに 3 次元の場全体を反復で解く必要がある。</p>
+    <ul>
+      <li><b>勾配を効率よく求める方法。</b> Soubies らは、Lippmann–Schwinger モデルのヤコビ行列を陽に書き下した <span class="cite">[<a href="#ref-9">9</a>]</span>。</li>
+      <li><b>SEAGLE。</b> 屈折率差が大きい場合、データが少ない場合、雑音がある場合のいずれにも強いと報告されている <span class="cite">[<a href="#ref-10">10</a>]</span>。</li>
+      <li><b>3 次元 ODT への適用。</b> Pham らは、近似モデルより良い再構成が得られたと報告している <span class="cite">[<a href="#ref-11">11</a>]</span>。</li>
+      <li><b>修正 Born 級数による逆問題。</b> Lee らは、弱い散乱を仮定せずに逆問題を解いた。微小球の集まり、生細胞、ヒト組織を再構成したと報告している <span class="cite">[<a href="#ref-13">13</a>]</span>。</li>
+    </ul>
+    <p>このプロジェクトでは、厳密なモデルは Step 7 の検証データ作りに使うのが先になる。逆問題の犯罪を避けるのにちょうど良い。</p>
+
+    <h3>マイクロ波イメージングの古典的な手法</h3>
+    <p>電磁波の逆散乱 (マイクロ波イメージング) では、次の 2 つの手法が古くから使われている。どちらも Lippmann–Schwinger 方程式を土台にしている。</p>
+    <ul>
+      <li><b>DBIM (歪曲 Born 反復法)。</b> 反復ごとに、今の推定値を背景として問題を線形化し、それを解く <span class="cite">[<a href="#ref-15">15</a>]</span>。</li>
+      <li><b>CSI (コントラスト源反転法)。</b> 照明ごとの「コントラスト源」(散乱を生む源) も未知数に含める。そうすることで、反復のたびに順問題を解かずに済ませる <span class="cite">[<a href="#ref-16">16</a>]</span>。ただし、照明ごとに 3 次元の複素数の未知数が増える。直径 100 µm の格子では、49 方向で約 160 GB になり、GPU には載らない。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s3">
+  <h2>3. データ項と局所解</h2>
+  <div class="prose">
+    <p>Step 4b では、複素場の差の二乗を損失にすると、位相の 2π の曖昧さのために局所解に落ちた。Rytov の初期値と Rytov 型の損失 (アンラップした位相の差) を組み合わせて、初めて成功した。図 3 は、これを最も単純な模型で計算したものである。</p>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">たとえで言うと：位相は時計の針</p>
+    <p>位相は、時計の針の角度のようなものである。光が屈折率の高いところを通ると、針が余分に回る。ところが、測定でわかるのは針の今の位置だけで、何周回ったかはわからない。1/4 周だけ回ったのか、3 周と 1/4 回ったのかを区別できない。これが位相の 2π の曖昧さである。</p>
+    <ul>
+      <li><b>複素場の差を損失にした場合。</b> 針の位置だけを比べることになる。周回数を間違えた答えも「合っている」とみなされるので、偽の谷ができる (図 3a)。</li>
+      <li><b>アンラップした場合。</b> アンラップは、試料の外 (針が 0 周の場所) から、隣へ隣へと針の動きをたどって周回数を数え直す処理である。周回数まで含めて比べれば、谷は 1 つになる (図 3b)。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 315" role="img" aria-label="一様な板の模型での損失の形。(a) 複素場の差の二乗では、正解の谷のほかに偽の谷がいくつもでき、空っぽの初期値は非負の境界で止まる。(b) アンラップした位相差の二乗では谷は 1 つで、どこから始めても正解に下る。">
+        <!-- (a) 複素場の差の二乗 -->
+        <text x="70" y="24" class="t-bold">(a) 複素場の差の二乗 (2 方向の和)</text>
+        <rect class="f-band" x="222" y="50" width="76" height="210"/>
+        <line class="s-dash" x1="260" y1="50" x2="260" y2="260"/>
+        <text x="260" y="44" text-anchor="middle" class="t-small">正解</text>
+        <line class="s-axis" x1="70" y1="50" x2="70" y2="260"/>
+        <line class="s-axis" x1="70" y1="260" x2="450" y2="260"/>
+        <polyline class="s-sim" points="70,217.55 74.75,184.55 79.5,149.45 84.25,117.55 89,93.5 93.75,80.35 98.5,79.3 103.25,89.5 108,108.25 112.75,131.7 117.5,155.4 122.25,175.6 127,189.2 131.75,195.2 136.5,193.6 141.25,186.6 146,176.8 150.75,167.5 155.5,161.4 160.25,160.2 165,164.3 169.75,172.5 174.5,182.4 179.25,191.1 184,195.3 188.75,192.8 193.5,182.5 198.25,164.9 203,142.3 207.75,118.2 212.5,96.9 217.25,82.55 222,78.4 226.75,86.25 231.5,105.8 236.25,134.7 241,169 245.75,203.6 250.5,233.15 255.25,253 260,260 264.75,253 269.5,233.15 274.25,203.6 279,169 283.75,134.7 288.5,105.8 293.25,86.25 298,78.4 302.75,82.55 307.5,96.9 312.25,118.2 317,142.3 321.75,164.9 326.5,182.5 331.25,192.8 336,195.3 340.75,191.1 345.5,182.4 350.25,172.5 355,164.3 359.75,160.2 364.5,161.4 369.25,167.5 374,176.8 378.75,186.6 383.5,193.6 388.25,195.2 393,189.2 397.75,175.6 402.5,155.4 407.25,131.7 412,108.25 416.75,89.5 421.5,79.3 426.25,80.35 431,93.5 435.75,117.55 440.5,149.45 445.25,184.55 450,217.55"/>
+        <circle class="f-beam" cx="260" cy="260" r="5"/>
+        <circle class="f-warn" cx="70" cy="217.55" r="5"/>
+        <text x="80" y="236" class="t-small t-warn">空っぽの初期値</text>
+        <text x="80" y="251" class="t-small t-warn">ここで止まる</text>
+        <text x="184" y="214" text-anchor="middle" class="t-small t-muted">偽の谷</text>
+        <text x="336" y="214" text-anchor="middle" class="t-small t-muted">偽の谷</text>
+        <g class="t-small t-mono t-muted" text-anchor="middle">
+          <text x="70" y="279">0</text><text x="165" y="279">0.01</text><text x="260" y="279">0.02</text><text x="355" y="279">0.03</text><text x="450" y="279">0.04</text>
+        </g>
+        <text x="260" y="303" text-anchor="middle" class="t-small t-muted">推定した屈折率差 Δn</text>
+        <text transform="translate(54,155) rotate(-90)" text-anchor="middle" class="t-small t-muted">損失</text>
+
+        <!-- (b) Rytov 型 -->
+        <text x="570" y="24" class="t-bold">(b) Rytov 型 (アンラップした位相差の二乗)</text>
+        <line class="s-dash" x1="760" y1="50" x2="760" y2="260"/>
+        <text x="760" y="44" text-anchor="middle" class="t-small">正解</text>
+        <line class="s-axis" x1="570" y1="50" x2="570" y2="260"/>
+        <line class="s-axis" x1="570" y1="260" x2="950" y2="260"/>
+        <path class="s-sim" d="M570,60 Q760,460 950,60"/>
+        <circle class="f-beam" cx="760" cy="260" r="5"/>
+        <circle class="f-warn" cx="570" cy="60" r="5"/>
+        <text x="582" y="64" class="t-small t-warn">空っぽの初期値</text>
+        <text x="650" y="170" class="t-small t-muted">正解まで一本の坂</text>
+        <g class="t-small t-mono t-muted" text-anchor="middle">
+          <text x="570" y="279">0</text><text x="665" y="279">0.01</text><text x="760" y="279">0.02</text><text x="855" y="279">0.03</text><text x="950" y="279">0.04</text>
+        </g>
+        <text x="760" y="303" text-anchor="middle" class="t-small t-muted">推定した屈折率差 Δn</text>
+        <text transform="translate(554,155) rotate(-90)" text-anchor="middle" class="t-small t-muted">損失 (尺度は a と別)</text>
+      </svg>
+    </div>
+    <figcaption><b>図 3　位相の 2π の曖昧さが偽の谷を作る様子。</b> 模型は、厚さ 50 µm の一様な板である。波長は 532 nm、正解の屈折率差は 0.02 とした。照明は 2 方向で、垂直のものと、板の中の光路が 1.5 倍になる斜めのもの (水中で約 48°)。位相は \(\varphi_m = k_0 \Delta n L_m\) で、\(L_1 = 50\) µm、\(L_2 = 75\) µm。
+      <br>(a) \(\sum_m |e^{i\varphi_m(\Delta n)} - e^{i\varphi_m(0.02)}|^2\)。位相がほぼ 2π ずれるごとに偽の谷ができる。緑の帯は、坂を下れば正解に着く範囲で、Δn は約 0.016〜0.024。空っぽの初期値 Δn = 0 では、坂が負の Δn の向きに下っているので、非負の制約で止まる。
+      <br>(b) \(\sum_m (\varphi_m(\Delta n) - \varphi_m(0.02))^2\)。谷が 1 つしかない。ただし、これは空間的なアンラップが成功した場合の形である。実際の 3 次元の試料では、散乱が強いとアンラップが失敗し、(b) にも偽の谷が生じうる。Step 4b で Rytov の初期値も必要だったのは、そのためと考えられる。
+      <br>斜めの照明の方が谷の間隔が狭い (光路が長いぶん、同じ Δn のずれで位相が大きくずれる)。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>地震波インバージョンとの対応</h3>
+    <p>地震波の全波形インバージョン (FWI) は、波動方程式を順モデルにして、地下の速度分布を求める。BPM による ODT の反復再構成と同じ形の逆問題である。</p>
+    <ul>
+      <li><b>サイクルスキップ。</b> FWI では、予測した波形と測定した波形が半周期以上ずれると、偽の谷に落ちる。この現象をサイクルスキップと呼ぶ <span class="cite">[<a href="#ref-17">17</a>]</span>。図 3(a) はその光の版にあたる。</li>
+      <li><b>低い周波数から解く。</b> 対策としては、低い周波数のデータから解き始め、徐々に高い周波数を加える多重スケールの方法が知られている <span class="cite">[<a href="#ref-18">18</a>]</span>。低い周波数では波長が長いので、同じ速度のずれでも位相のずれが小さく、谷の幅が広い。</li>
+    </ul>
+    <p>ODT にも同じ考え方を持ち込める。粗い格子 (高い空間周波数を落とす) や、光路の短い小さい照明角から解き始める方法である。ただし、ODT で実際に試した報告は、本調査では見つけていない。</p>
+    <p>山下りのたとえで言えば、最初は地形をぼかして見るようなものである。ぼかすと小さなくぼみが消え、大きな谷の向きだけが残る。大きな谷に入ってから、ぼかしを弱めて細部を詰める。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>データ項</th><th>長所</th><th>短所</th><th>このプロジェクト</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">複素場の差の二乗</td><td>素直で微分しやすい</td><td>位相が 2π 以上ずれると偽の谷に落ちる (図 3a)</td><td>Step 4b で失敗</td></tr>
+        <tr><td class="nw"><span class="now">Rytov 型 (今)</span></td><td>谷が 1 つになりやすい (図 3b)</td><td>アンラップが失敗すると効かない。アンラップを毎回 CPU で行うので遅い。Rytov 再構成そのものも、アンラップの限界で歪むと報告されている <span class="cite">[<a href="#ref-5">5</a>]</span></td><td>今の方式</td></tr>
+        <tr><td class="nw">強度だけ</td><td>ホログラフィの装置が要らない。多重散乱に対応した手法の多くはこの形 <span class="cite">[<a href="#ref-7">7</a>, <a href="#ref-8">8</a>, <a href="#ref-19">19</a>]</span></td><td>位相の情報を捨てる。非凸性は別の形で残る</td><td>位相を測るので、主な候補ではない</td></tr>
+        <tr><td class="nw">最適輸送の距離</td><td>波形のずれを、波を「運ぶ距離」で測る。FWI では、L2 の誤差では局所解に落ちる条件でも、初期値の悪さに強かったと報告されている <span class="cite">[<a href="#ref-20">20</a>]</span></td><td>計算が重い。光の場への応用例は本調査では見つけていない</td><td>将来の研究課題</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>局所解を避ける工夫</th><th>中身</th><th>根拠</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">良い初期値</td><td>Rytov 再構成から始める</td><td>Step 4b で必須だった</td><td>実施済み</td></tr>
+        <tr><td class="nw">アンラップした損失</td><td>位相の差をアンラップしてから二乗する (図 3b)</td><td>Step 4b で必須だった</td><td>実施済み</td></tr>
+        <tr><td class="nw">粗い格子から細かい格子へ</td><td>最初は格子を粗くし、高い空間周波数を落として解く。結果を細かい格子に補間して続ける</td><td>FWI の多重スケール法 <span class="cite">[<a href="#ref-18">18</a>]</span> を ODT に置き換えたもの</td><td>未実施</td></tr>
+        <tr><td class="nw">小さい照明角から</td><td>光路が短く、谷の幅が広い方向から使い始め、徐々に斜めの方向を加える</td><td>図 3 で、斜めの方向ほど谷の間隔が狭いことから。本資料での提案</td><td>未実施</td></tr>
+        <tr><td class="nw">支持域の制約</td><td>オルガノイドの外形より外を 0 に固定する。外形は Rytov 像から推定する</td><td>未知数が減り、偽の解の自由度が減る (期待)</td><td>未実施</td></tr>
+        <tr><td class="nw">長い波長から</td><td>2 波長で測り、長い波長で解いてから短い波長へ進む</td><td>FWI の低周波から解く方法 <span class="cite">[<a href="#ref-18">18</a>]</span> に相当。装置の変更が必要</td><td>将来</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s4">
+  <h2>4. 正則化と制約</h2>
+  <div class="prose">
+    <p>ミッシングコーンのため、測定だけでは z 方向の情報が足りない。足りない部分を何で埋めるかを決めるのが、正則化と制約である。Lim らは、ODT のミッシングコーンの問題について、いくつかの正則化付きの反復再構成を比較している <span class="cite">[<a href="#ref-21">21</a>]</span>。</p>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">たとえで言うと：抜けたピースを好みで埋める</p>
+    <p>測定に入らない情報がある理由は 2 つある。</p>
+    <ul>
+      <li>対物レンズは、試料の片側からしか光を集められない。</li>
+      <li>照明を斜めにできる角度にも限りがある。</li>
+    </ul>
+    <p>そのため、試料を真横から見たような情報 (z 方向の細かい変化) が測定に入らない。これがミッシングコーンで、ジグソーパズルのピースが一部ない状態に似ている。ないピースの部分は測定では決まらず、正則化と制約で決まる。</p>
+    <dl class="analogy">
+      <dt>TV</dt><dd>「同じ色でべったり塗られた領域と、くっきりした境目」を好む。細胞や核の境界はよく出るが、細かい模様は塗りつぶされやすい。</dd>
+      <dt>非負と上限</dt><dd>「屈折率は培地より低くならない」「1.5 を超えない」というルール。ありえない答えを、最初から除く。</dd>
+      <dt>支持域</dt><dd>「オルガノイドの外側は培地だけ」というルール。答えを探す範囲そのものを狭める。</dd>
+      <dt>学習を使う正則化</dt><dd>たくさんの画像から学んだ「それらしさ」を、好みとして使う。ただし、学んだ画像と違う試料では、もっともらしいが実在しない構造を描き足すおそれがある (いわゆる幻覚)。</dd>
+    </dl>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>古典的な正則化と制約</th><th>中身</th><th>注意点</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><span class="now">全変動 (TV)</span></td><td>区分的に一定な像を好む。境界は保つ <span class="cite">[<a href="#ref-22">22</a>]</span></td><td>核や細胞の境界には合う。細胞質の細かいゆらぎ (ファントムのテクスチャ) は消しやすい</td><td>使用中 (重み 0.01)</td></tr>
+        <tr><td class="nw"><span class="now">非負</span></td><td>屈折率は培地以上とする</td><td>培地より屈折率の低い構造は無いという前提に立つ</td><td>使用中</td></tr>
+        <tr><td class="nw">上限</td><td>屈折率に上限 (例えば 1.5) を課す</td><td>外れ値を抑える。実装は 1 行</td><td>未実施</td></tr>
+        <tr><td class="nw">支持域</td><td>オルガノイドの外形より外を 0 にする</td><td>外形の推定を誤ると、端を削ってしまう</td><td>未実施</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h3>学習を使う正則化</h3>
+    <p>学習を使う方法は、大きく 3 つの系統に分かれる。違いは、物理モデル (データ項) を再構成の中で使い続けるかどうか、学習データが要るかどうかである。</p>
+    <dl class="analogy">
+      <dt>Plug-and-Play、RED</dt><dd>山下りの 1 歩ごとに、雑音除去器で像を「それらしく」整える。データとの照合は毎回行うので、測定から大きく外れることはない。</dd>
+      <dt>Deep Image Prior、ニューラル場</dt><dd>屈折率の体積を直接動かす代わりに、ネットワークに体積を描かせ、ネットワークの重みを動かす。ネットワークは自然な像を描くのが得意で、雑音やギザギザを描くのは苦手である。その癖が「好み」の役目を果たすので、事前の学習は要らない。ニューラル場は、座標 (x, y, z) を入れると屈折率を返す関数として、ネットワークを使う。</dd>
+      <dt>直接写す方法</dt><dd>大量の例題 (測定と正解の組) で、測定から答えへの近道を覚えさせる。答えは一瞬で出るが、例題と違う試料では間違えうる。</dd>
+    </dl>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>系統</th><th>代表例</th><th>学習データ</th><th>測定との整合</th><th>注意点</th></tr></thead>
+      <tbody>
+        <tr><td>反復の中で雑音除去器を正則化として使う</td><td>Plug-and-Play <span class="cite">[<a href="#ref-23">23</a>]</span>、RED <span class="cite">[<a href="#ref-24">24</a>]</span>、回折トモグラフィでの online PnP <span class="cite">[<a href="#ref-25">25</a>]</span></td><td>雑音除去器の学習に画像が要る。既製の除去器も使える</td><td>毎回データ項を通すので保たれる</td><td>収束の保証には条件がある</td></tr>
+        <tr><td>試料ごとにネットワークを当てはめる</td><td>Deep Image Prior <span class="cite">[<a href="#ref-26">26</a>]</span> とその ODT への応用 <span class="cite">[<a href="#ref-27">27</a>]</span>、ニューラル場 (DeCAF) <span class="cite">[<a href="#ref-28">28</a>]</span></td><td>不要</td><td>保たれる</td><td>計算が重い。ネットワークの構造そのものが正則化になるので、何で埋めたのかを解釈しにくい</td></tr>
+        <tr><td>学習データで、測定から像へ直接写す</td><td>ScaDec <span class="cite">[<a href="#ref-29">29</a>]</span>、DeepRegularizer <span class="cite">[<a href="#ref-30">30</a>]</span></td><td>必要。シミュレーションで作れる</td><td>保証されない</td><td>オルガノイドが学習データと違うと、もっともらしい偽の構造を出すおそれがある</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p>各文献の報告は、抄録によると次のとおり。</p>
+    <ul>
+      <li><b>Zhou と Horstmeyer。</b> 学習していない 3 次元の畳み込みネットワークを Deep Image Prior として使い、ミッシングコーンの問題に効果的に対処できたと報告している <span class="cite">[<a href="#ref-27">27</a>]</span>。1 次 Born とマルチスライスの両方の順モデルで試している。</li>
+      <li><b>DeCAF。</b> 限られた角度の強度測定から、連続な 3 次元の屈折率分布を、外部の学習データなしで復元する。既存手法より平均二乗誤差を最大 2.1 倍下げたと報告している <span class="cite">[<a href="#ref-28">28</a>]</span>。</li>
+      <li><b>DeepRegularizer。</b> TV 正則化の反復の結果を真似るように 3 次元のネットワークを学習させ、正則化を高速化した <span class="cite">[<a href="#ref-30">30</a>]</span>。</li>
+      <li><b>online PnP。</b> 1 回の更新で測定の一部だけを使うので、データが大きい場合に向く <span class="cite">[<a href="#ref-25">25</a>]</span>。</li>
+    </ul>
+    <p>このプロジェクトには、ファントムから学習データをいくらでも作れるという強みがある。ただし、実物のオルガノイドはファントムと違う。屈折率を定量的に測るのが目的なので、試すなら次の順が安全である。</p>
+    <ol>
+      <li>測定との整合を保つ方法 (上の表の 1 行目と 2 行目) から試す。</li>
+      <li>直接写す方法は、比較の対照として使う。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s5">
+  <h2>5. 最適化アルゴリズム</h2>
+  <div class="prose">
+    <p>今は Adam を使っている。Adam は確率的勾配法の一種で、要素ごとに、勾配をその大きさの移動平均で割ってから進む。そのため、1 回の更新で各ボクセルがほぼ学習率ぶん動く。学習率 2e-3 で再構成が暴れたのは、このためである。非負は更新のあとに切り詰め、TV は損失に足して勾配で扱っている。</p>
+  </div>
+
+  <div class="prose">
+    <h3>山下りのたとえで比べる</h3>
+    <p>1 節の山下りのたとえで、手法の違いを見る。屈折率の再構成では、地形が細長い谷になりやすい。ボクセルの動かし方によって、損失の変わりやすさが大きく違うからである。</p>
+    <ul>
+      <li>xy 方向の細かい変化は、データによく表れる。地形でいえば急な斜面にあたる。</li>
+      <li>z 方向の細かい変化は、ミッシングコーンのためにほとんど表れない。こちらは緩い斜面にあたる。</li>
+    </ul>
+    <p>急な斜面と緩い斜面が同居する細長い谷では、手法の差がはっきり出る (図 4)。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="細長い谷の等高線の上での 3 つの手法の歩き方の模式図。(a) 勾配降下法は谷を左右に往復して、なかなか進まない。(b) 慣性つきの方法は往復が消えて谷底に近づき、少し行き過ぎて戻る。(c) 準ニュートン法は少ない歩数で谷底に着く。">
+        <defs>
+          <marker id="dot4" viewBox="0 0 6 6" refX="3" refY="3" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6">
+            <circle class="f-dot" cx="3" cy="3" r="2.6"/>
+          </marker>
+          <g id="valley">
+            <ellipse cx="150" cy="140" rx="125" ry="40" transform="rotate(-20 150 140)"/>
+            <ellipse cx="150" cy="140" rx="95" ry="30" transform="rotate(-20 150 140)"/>
+            <ellipse cx="150" cy="140" rx="65" ry="20" transform="rotate(-20 150 140)"/>
+            <ellipse cx="150" cy="140" rx="35" ry="11" transform="rotate(-20 150 140)"/>
+          </g>
+        </defs>
+
+        <!-- (a) 勾配降下法 -->
+        <g>
+          <text x="10" y="24" class="t-bold">(a) 勾配降下法</text>
+          <use href="#valley" class="s-contour"/>
+          <circle class="f-beam" cx="150" cy="140" r="4.5"/>
+          <polyline class="s-sim" marker-start="url(#dot4)" marker-mid="url(#dot4)" marker-end="url(#dot4)" points="40.47,160.71 61.5,189.24 60.64,157.62 78.92,178.64 80.8,154.54 96.7,168.98 99.69,150.86 111.64,160.35 114.46,147.61"/>
+          <circle class="f-muted" cx="40.47" cy="160.71" r="4.5"/>
+          <text x="32" y="164" text-anchor="end" class="t-small t-muted">出発</text>
+          <text x="158" y="137" class="t-small t-muted">谷底</text>
+          <text x="150" y="230" text-anchor="middle" class="t-small t-muted">細い谷を往復して、なかなか進まない</text>
+        </g>
+
+        <!-- (b) 慣性つき -->
+        <g transform="translate(335,0)">
+          <text x="10" y="24" class="t-bold">(b) 慣性つき (FISTA など)</text>
+          <use href="#valley" class="s-contour"/>
+          <circle class="f-beam" cx="150" cy="140" r="4.5"/>
+          <polyline class="s-sim" marker-start="url(#dot4)" marker-mid="url(#dot4)" marker-end="url(#dot4)" points="40.47,160.71 72.18,174.71 102.42,170.09 127.88,152.31 152.99,133.59 167.42,129.4 161.62,136.84 152.82,138.97"/>
+          <circle class="f-muted" cx="40.47" cy="160.71" r="4.5"/>
+          <text x="150" y="230" text-anchor="middle" class="t-small t-muted">勢いで往復が消える。少し行き過ぎて戻る</text>
+        </g>
+
+        <!-- (c) 準ニュートン法 -->
+        <g transform="translate(670,0)">
+          <text x="10" y="24" class="t-bold">(c) 準ニュートン法 (L-BFGS)</text>
+          <use href="#valley" class="s-contour"/>
+          <circle class="f-beam" cx="150" cy="140" r="4.5"/>
+          <polyline class="s-sim" marker-start="url(#dot4)" marker-mid="url(#dot4)" marker-end="url(#dot4)" points="40.47,160.71 61.33,182.92 136.93,147.95 150,140"/>
+          <circle class="f-muted" cx="40.47" cy="160.71" r="4.5"/>
+          <text x="150" y="230" text-anchor="middle" class="t-small t-muted">谷の曲がり具合を推定して、谷底へ向かう</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 4　細長い谷での歩き方の違い (模式図)。</b> 等高線は損失の高さを表す。緑の点が谷底 (正解)、灰色の点が出発点、青い点が 1 回ごとの更新の位置である。数値計算の結果ではなく、手法の性質を示すために描いた図である。Adam は、(b) の慣性に、方向ごとに歩幅をそろえる工夫を加えたものにあたる。</figcaption>
+  </figure>
+
+  <dl class="analogy">
+    <dt>勾配降下法</dt><dd>足元のいちばん急な向きに、決めた歩幅で進む。細長い谷では、急な壁に向かって進んでは反対の壁に戻ることを繰り返す。そのため、谷底の向きにはなかなか進まない (図 4a)。</dd>
+    <dt>慣性 (Nesterov、FISTA)</dt><dd>転がるボールのように勢いをつける。左右の往復は打ち消し合い、谷の向きの動きは積み重なるので、速く谷底に近づく。勢いで行き過ぎて戻ることもある (図 4b)。</dd>
+    <dt>近接演算 (近接勾配法の後半)</dt><dd>1 歩進んだあとで、像をルール (非負) と好み (TV) に合うように整え直す。整え直しを別の手順に分けるので、TV のような角のある好みも正確に扱える。</dd>
+    <dt>準ニュートン法 (L-BFGS)</dt><dd>これまでの数歩で、傾きがどう変わったかを覚えておく。そこから谷の曲がり具合 (曲率) を推定し、谷底がありそうな所へ向かう。歩幅は、その向きに何点か試して決める (直線探索)。細長い谷でも、少ない歩数で谷底に着く (図 4c)。</dd>
+    <dt>ガウス・ニュートン法</dt><dd>今いる場所の周りの地形をお椀の形で近似し、お椀の底へ跳ぶ。跳ぶ先は正確だが、お椀の形を求めるのに手間がかかる。</dd>
+    <dt>ADMM、主双対法</dt><dd>難しい問題を、「データに合わせる」と「好みに合わせる」という 2 つの易しい問題に分ける。それを交互に解きながら、折り合いをつける。</dd>
+    <dt>Adam</dt><dd>慣性に加えて、方向ごとに歩幅をそろえる。急な方向でも緩い方向でも、ほぼ同じ歩幅で進む。手で決める学習率が、そのまま 1 歩の大きさになる。</dd>
+    <dt>ミニバッチ (確率的な方法)</dt><dd>49 方向のうち一部 (今は 2 方向) だけで傾きを見積もって、1 歩進む。傾きは少し不正確だが、1 歩がずっと軽い。今の Adam はこの形で動いている。</dd>
+  </dl>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>手法</th><th>考え方</th><th>1 回の更新で使う方向</th><th>TV と非負の扱い</th><th>文献</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">近接勾配法 (ISTA、FISTA)</td><td>データ項の勾配で 1 歩進む。そのあと、TV と非負を「近接演算」で厳密に処理する。FISTA は、前回の位置からの慣性を加えた加速版</td><td>全部。確率版なら一部</td><td>厳密に扱える。TV の近接演算は、それ自体を内側の反復で解く</td><td class="nw"><span class="cite">[<a href="#ref-31">31</a>]</span>、BPM 再構成での確率版 <span class="cite">[<a href="#ref-2">2</a>]</span></td></tr>
+        <tr><td class="nw">ADMM、主双対法</td><td>問題を部分に分け、交互に解く。TV や Plug-and-Play を組み込みやすい</td><td>全部</td><td>分けた変数で厳密に扱える</td><td class="nw"><span class="cite">[<a href="#ref-32">32</a>, <a href="#ref-33">33</a>]</span></td></tr>
+        <tr><td class="nw">L-BFGS (準ニュートン法)</td><td>過去の勾配の変化から曲率を推定し、進む向きと歩幅を決める。歩幅は直線探索で決める</td><td>全部</td><td>TV は滑らかにして損失に入れる。非負は変数変換か切り詰めで扱う</td><td class="nw"><span class="cite">[<a href="#ref-34">34</a>]</span>、Pupil Phase Series の逆問題 <span class="cite">[<a href="#ref-14">14</a>]</span></td></tr>
+        <tr><td class="nw">ガウス・ニュートン法、DBIM</td><td>今の推定値の周りで順モデルを線形化し、線形の最小二乗を内側の反復 (共役勾配法) で解く</td><td>全部</td><td>線形化した問題に組み込む</td><td class="nw"><span class="cite">[<a href="#ref-35">35</a>, <a href="#ref-15">15</a>, <a href="#ref-36">36</a>]</span></td></tr>
+        <tr><td class="nw">CSI</td><td>コントラスト源と屈折率を交互に更新する</td><td>全部</td><td>屈折率の更新に組み込む</td><td class="nw"><span class="cite">[<a href="#ref-16">16</a>]</span></td></tr>
+        <tr><td class="nw"><span class="now">Adam (今)</span></td><td>勾配の移動平均を、勾配の大きさの移動平均で割って進む</td><td>一部 (今は 2 方向)</td><td>TV は損失に足し、非負は切り詰める</td><td class="nw"><span class="cite">[<a href="#ref-37">37</a>]</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h3>このプロジェクトでの候補</h3>
+    <ul>
+      <li><b>FISTA。</b> TV と非負を、近似ではなく厳密に扱える。Kamilov らは、BPM による再構成で確率的な近接勾配法を使っている <span class="cite">[<a href="#ref-2">2</a>]</span>。歩幅の上限 (データ項の勾配のリプシッツ定数) が分からないので、バックトラッキングで決める必要がある。その分、順計算が増える。</li>
+      <li><b>L-BFGS。</b> PyTorch には <code>torch.optim.LBFGS</code> があり、強ウルフ条件の直線探索も付いている。注意点は次のとおり。
+        <ul>
+          <li>1 回の更新で 49 方向すべての勾配を使うので、1 回が今の 1 周にあたる。</li>
+          <li>TV は、今の滑らかにした形 (<code>eps</code> 付き) のまま使える。</li>
+          <li>非負は、\(\Delta n = \mathrm{softplus}(u)\) のような変数変換で扱うのが素直である。</li>
+          <li>履歴の既定値は 100 で、大きすぎる。5 程度にする。</li>
+        </ul>
+        滑らかな問題では、一次の方法より少ない反復で収束することが多い。</li>
+      <li><b>ガウス・ニュートン法。</b> 外側の反復は少なくて済むが、1 回ごとに内側でヤコビ行列との積を何度も計算する。DBIM はニュートン・カントロビッチ法 (ニュートン法の一種) と等価であることが示されている <span class="cite">[<a href="#ref-36">36</a>]</span>。Chew と Wang は、Born 反復法と比べて、どちらにも長所があると結論している <span class="cite">[<a href="#ref-15">15</a>]</span>。</li>
+      <li><b>今の Adam。</b> 長所は、1 回の更新が軽いこと (2 方向) と、序盤の進みが速いことである。短所は、学習率を手で決める必要があることと、最後の詰めが遅いことである。30 周目でも、データ項はまだ下がり続けていた。</li>
+    </ul>
+    <p>比べるときは、反復の回数ではなく、同じ計算時間 (または同じ順計算の回数) でそろえる。手法によって、1 回の反復の重さが大きく違うためである。</p>
+
+    <h3>メモリの目安</h3>
+    <p>最適化手法によって、体積と同じ大きさの配列をいくつ持つかが違う。README の目安の格子 (直径 100 µm、1083 × 1083 × 337、float32) では、体積 1 個が約 1.6 GB になる。BPM の途中の場の分は含めていない。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>手法</th><th>体積の個数</th><th>直径 100 µm の格子での目安</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">Adam</td><td>4 (Δn、勾配、2 つのモーメント)</td><td>約 6.4 GB</td></tr>
+        <tr><td class="nw">FISTA</td><td>4 (Δn、前回の Δn、外挿した点、勾配)</td><td>約 6.4 GB</td></tr>
+        <tr><td class="nw">L-BFGS (履歴 m)</td><td>2m + 5 程度 (Δn、勾配、探索方向、作業用、履歴 2m)</td><td>m = 5 で約 24 GB、m = 2 でも約 14 GB。12 GB の GPU には載らない</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note prose">直径 50 µm の今の計算では、体積が数分の 1 なので、L-BFGS も試せる見込みである。直径 100 µm 以上で L-BFGS を使うには、体積を CPU のメモリに置くなどの工夫が要る。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s6">
+  <h2>6. 大きな試料に向けて</h2>
+  <div class="prose">
+    <p>再構成で必要なメモリは、体積の数倍になる。屈折率の体積のほかに、同じ大きさの配列をいくつも持つからである。</p>
+    <ul>
+      <li>勾配</li>
+      <li>最適化手法の「記憶」(Adam のモーメントや、L-BFGS の履歴)</li>
+    </ul>
+    <p>詳しくは 5 節の表のとおり。</p>
+    <p>一方、スライス型の順計算は、板を 1 枚ずつ進めるので、その時点の 2 次元の場だけを持てば済む。ただし、勾配を求めるには途中の場が必要になる。今は 10 枚ごとに場を保存し、残りは必要なときに計算し直している (勾配チェックポイント)。</p>
+    <p>直径 500 µm を波長 532 nm で扱うと、体積 1 個だけで約 197 GB になる (README)。そのため、手法の選び方は次の点で決まってくる。</p>
+    <ul>
+      <li><b>1 回の更新で一部の方向だけを使う。</b> 確率的な方法やオンラインの方法 <span class="cite">[<a href="#ref-2">2</a>, <a href="#ref-25">25</a>]</span> は、メモリと時間の両方に効く。今の Adam も 2 方向ずつ使っている。L-BFGS やガウス・ニュートン法のように全方向を使う方法は、大きな試料ほど不利になる。</li>
+      <li><b>順モデルはスライス型が向く。</b> Lippmann–Schwinger 方程式や修正 Born 級数は、照明ごとに 3 次元の場全体を持つ。試料が大きいほど反復も増える。BPM、SSNP、Pupil Phase Series のようにスライスを 1 枚ずつ進める方法は、メモリが 2 次元分で済む。</li>
+      <li><b>Pupil Phase Series。</b> 抄録によると、厚さ 180 µm のヒトオルガノイドの 3 次元屈折率を、準ニュートン法の逆問題で再構成している <span class="cite">[<a href="#ref-14">14</a>]</span>。目標に最も近い報告である。ただしプレプリントで、査読付きの論文誌に載ったかは確かめられていない。</li>
+      <li><b>修正 Born 級数による逆問題。</b> ヒト組織を含む、光学的に厚い試料を再構成している <span class="cite">[<a href="#ref-13">13</a>]</span>。</li>
+      <li><b>体積そのものを小さくする。</b> 長波長と低 NA で格子を粗くする (Step 5)。または、領域を分けて解く。領域を分ける方法の文献は、本調査では調べていない。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s7">
+  <h2>7. 進め方の提案</h2>
+  <div class="prose">
+    <p>上から順に進めることを提案する。1〜3 は小さなコード変更で済む。</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>順</th><th>やること</th><th>目的</th><th>コードの変更</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>BPM の位相板に照明角の補正 (\(1/\cos\theta_\text{ill}\)) を入れる。斜めの照明でも Mie 解と比べて確かめる。球なら、斜めの照明は垂直の照明を回転させたものと同じなので、今の Mie 解をそのまま使える</td><td>斜めの照明の系統誤差 (2 節) を除く</td><td><code>odt/bpm.py</code> と <code>odt/inverse.py</code> に数行。Step 1 に斜め照明の比較を追加</td></tr>
+        <tr><td>2</td><td>逆問題の犯罪を避けた評価データを作る。Step 3 で格子を細かくし、ファントムを格子の半分ずらす。または、Step 7 の CBS でデータを作る</td><td>手法の比較を公平にする</td><td>Step 3 に引数を 2〜3 個</td></tr>
+        <tr><td>3</td><td>最適化アルゴリズムを比べる (直径 50 µm)。Adam、FISTA、L-BFGS を同じ計算時間 (例えば 1 時間) で比べる</td><td>収束の速さを知る</td><td>Step 4b に <code>--optim</code> を追加</td></tr>
+        <tr><td>4</td><td>SSNP の順モデルを入れる。Step 1 と同じく Mie 解で精度を確かめてから、再構成に使う</td><td>大きな試料での精度の上限を上げる</td><td><code>odt</code> に関数を追加し、Step 1 で比較</td></tr>
+        <tr><td>5</td><td>直径 100 µm へ進む。粗い格子から、また小さい照明角から段階的に解く</td><td>局所解を避ける</td><td>Step 4b に段階の指定を追加</td></tr>
+        <tr><td>6</td><td>学習を使う正則化を試す (Deep Image Prior かニューラル場)</td><td>ミッシングコーンを補う</td><td>大きめ</td></tr>
+        <tr><td>7</td><td>500 µm 級へ進む。長波長と低 NA (Step 5)、Pupil Phase Series などのスライス型の改良モデルを使う</td><td>目標の大きさに届かせる</td><td>大きめ</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p>それぞれの段階でわかることは、次のとおり。</p>
+    <ol>
+      <li>BPM の斜めの照明の誤差が、補正で消えるか。斜めの照明での Mie 比較から、散乱光の誤差がどれだけ残るかもわかる。残りが大きければ、SSNP を早めに入れる理由になる。</li>
+      <li>今の再構成の本当の実力。逆問題の犯罪を避けると、相関 0.585 がどこまで下がるか。</li>
+      <li>同じ計算時間で、Adam、FISTA、L-BFGS がどこまで進むか。差が小さければ、今の Adam のままでよい。</li>
+      <li>SSNP で順モデルの誤差がどれだけ減るか。Step 1 の誤差 (半径 50 µm で 7.7%) と比べる。</li>
+      <li>直径 100 µm で局所解を避けられるか。</li>
+      <li>xz 断面の上下の端のにじみ (ミッシングコーンと視野の不足による) が、どこまで減るか。</li>
+      <li>500 µm 級を、手元の GPU で実際に解けるか。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s8">
+  <h2>8. 用語集</h2>
+  <p class="note prose">本文に出てくる言葉を、なるべく式を使わずに説明する。</p>
+
+  <h3>問題の形</h3>
+  <dl class="analogy">
+    <dt>逆問題</dt><dd>結果 (測定した場) から原因 (屈折率の分布) を推定する問題。原因から結果を計算する順問題より難しく、答えが 1 つに決まらないことが多い。</dd>
+    <dt>順モデル</dt><dd>屈折率の分布を入れると、測定されるはずの場を計算する手順。BPM や SSNP など。</dd>
+    <dt>損失、データ項</dt><dd>予測した場と測定した場の食い違いを、1 つの数にしたもの。再構成は、これを小さくする。</dd>
+    <dt>正則化</dt><dd>測定だけでは決まらない部分を「好み」で埋めるために、損失に足す項。TV など。重み λ で、データとの合い方と好みの釣り合いを決める。</dd>
+    <dt>制約</dt><dd>答えが必ず満たすべきルール。非負 (屈折率は培地以上) など。</dd>
+    <dt>局所解</dt><dd>周りより低いが、いちばん低くはない谷。山下りのたとえのくぼみにあたる。そこに入ると勾配が 0 になり、抜け出せない。</dd>
+    <dt>凸、非凸</dt><dd>谷が 1 つしかないお椀形の問題が凸、くぼみがいくつもある問題が非凸。ODT の非線形な再構成は非凸である。</dd>
+    <dt>逆問題の犯罪 (inverse crime)</dt><dd>データの生成と再構成に、同じモデルと同じ格子を使うこと。モデルの誤差が打ち消し合うので、結果が実力以上に良く見える。</dd>
+    <dt>ミッシングコーン</dt><dd>対物レンズで集められる光の角度に限りがあるため、測定に入らない空間周波数の領域。K 空間で円錐の形に抜けるので、こう呼ぶ。z 方向の分解能が落ちる。</dd>
+  </dl>
+
+  <h3>最適化</h3>
+  <dl class="analogy">
+    <dt>勾配</dt><dd>各ボクセルを少し変えたとき、損失がどれだけ変わるかを並べたもの。山下りのたとえの、足元の傾き。</dd>
+    <dt>自動微分、随伴法</dt><dd>計算の手順を逆向きにたどって、勾配をまとめて求める方法。未知数が何億あっても、順計算の数倍の手間で済む。</dd>
+    <dt>勾配チェックポイント</dt><dd>逆向きにたどるのに必要な途中の場を、全部ではなく何枚かおきに保存し、残りは必要なときに計算し直す工夫。メモリが減る代わりに、計算が増える。</dd>
+    <dt>学習率、歩幅</dt><dd>1 回の更新でどれだけ動くか。大きすぎると行き過ぎて暴れ、小さすぎると進まない。</dd>
+    <dt>周 (エポック)</dt><dd>49 方向のデータを一通り使い終えるまでの、更新のまとまり。</dd>
+    <dt>ミニバッチ、確率的な方法</dt><dd>全方向ではなく、一部の方向だけで勾配を見積もって進む方法。1 回の更新が軽い。</dd>
+    <dt>慣性 (モーメンタム)</dt><dd>前回までの進み方を引き継いで進むこと。転がるボールの勢い。</dd>
+    <dt>近接演算</dt><dd>今の像からあまり離れずに、ルールや好みに合うように像を整え直す操作。非負なら、負の値を 0 にするだけで済む。TV なら、それ自体が小さな最適化になる。</dd>
+    <dt>リプシッツ定数</dt><dd>勾配がどれだけ急に変わりうるかの上限。近接勾配法では、これから安全な歩幅が決まる。</dd>
+    <dt>曲率</dt><dd>地形の曲がり具合。お椀が深いか浅いか。曲率がわかると、谷底までの距離を見積もれる。</dd>
+    <dt>直線探索</dt><dd>進む向きを決めたあと、その向きに何点か試して、損失が十分に下がる歩幅を選ぶ手順。</dd>
+    <dt>ヤコビ行列</dt><dd>各ボクセルの変化が、予測した場の各点をどれだけ変えるかを並べた巨大な表。ガウス・ニュートン法では、これとの積を何度も計算する。</dd>
+  </dl>
+
+  <h3>光学</h3>
+  <dl class="analogy">
+    <dt>位相、位相の曖昧さ</dt><dd>光の波の進み具合を角度で表したもの。2π (1 周) ずれると見分けがつかない (3 節の時計のたとえ)。</dd>
+    <dt>アンラップ</dt><dd>2π ごとに折り返された位相を、隣り合う点の連続性を頼りに、本来の値に戻す処理。</dd>
+    <dt>多重散乱</dt><dd>試料の中で曲げられた光が、また別の場所で曲げられること。厚い試料ほど増え、線形の再構成が外れる原因になる。</dd>
+    <dt>後方散乱</dt><dd>試料で跳ね返って、来た向きに戻る光。</dd>
+    <dt>近軸近似</dt><dd>光がほぼ光軸に沿って進むと仮定する近似。角度が大きいと外れる。</dd>
+    <dt>瞳面</dt><dd>対物レンズの後ろにある面で、光が進む向きごとに場所が分かれる。ここでは、光の向きごとに操作を加えられる。</dd>
+    <dt>支持域</dt><dd>試料が存在しうる範囲。その外は培地とみなす。</dd>
+  </dl>
+
+  <h3>その他</h3>
+  <dl class="analogy">
+    <dt>サイクルスキップ</dt><dd>地震波の逆問題で、予測と測定の波形が 1 周期ずれて重なり、合っているように見えてしまう現象。位相の 2π の曖昧さと同じもの。</dd>
+    <dt>雑音除去器</dt><dd>画像から雑音を取り除く処理。学習したネットワークのことも、既製のアルゴリズムのこともある。Plug-and-Play では、これを正則化の代わりに使う。</dd>
+    <dt>プレプリント</dt><dd>査読を受ける前に公開された論文。内容が後で変わることがある。</dd>
+  </dl>
+</section>
+
+<!-- ============================================================ -->
+<section id="s9">
+  <h2>9. 参考文献</h2>
+  <p class="note prose">番号は本文での初出順。「Web で確認」は、2026-10-29 に Web 検索で書誌 (著者、題名、誌名、巻、ページ) を確かめたもの。読んだのは抄録と書誌だけで、本文は読んでいない。「記憶」は、書誌を確かめていないもの。巻やページに誤りがありうる。</p>
+  <ol class="refs">
+    <li id="ref-1"><span class="ref-no">[1]</span>U. S. Kamilov et al., "Learning approach to optical tomography," <i>Optica</i> 2(6), 517–522 (2015).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-2"><span class="ref-no">[2]</span>U. S. Kamilov, I. N. Papadopoulos, M. H. Shoreh, A. Goy, C. Vonesch, M. Unser, and D. Psaltis, "Optical tomographic image reconstruction based on beam propagation and sparse regularization," <i>IEEE Transactions on Computational Imaging</i> 2(1), 59–70 (2016).<span class="tag">Web で確認</span></li>
+    <li id="ref-3"><span class="ref-no">[3]</span>E. Wolf, "Three-dimensional structure determination of semi-transparent objects from holographic data," <i>Optics Communications</i> 1(4), 153–156 (1969).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-4"><span class="ref-no">[4]</span>A. J. Devaney, "Inverse-scattering theory within the Rytov approximation," <i>Optics Letters</i> 6(8), 374–376 (1981).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-5"><span class="ref-no">[5]</span>J. Lim, A. Goy, M. H. Shoreh, M. Unser, and D. Psaltis, "Learning tomography assessed using Mie theory," <i>Physical Review Applied</i> 9, 034027 (2018).<span class="tag">Web で確認</span></li>
+    <li id="ref-6"><span class="ref-no">[6]</span>J. Lim, A. B. Ayoub, E. E. Antoine, and D. Psaltis, "High-fidelity optical diffraction tomography of multiple scattering samples," <i>Light: Science &amp; Applications</i> 8, 82 (2019).<span class="tag">Web で確認</span></li>
+    <li id="ref-7"><span class="ref-no">[7]</span>J. Zhu, H. Wang, and L. Tian, "High-fidelity intensity diffraction tomography with a non-paraxial multiple-scattering model," <i>Optics Express</i> 30(18), 32808–32821 (2022).<span class="tag">Web で確認</span></li>
+    <li id="ref-8"><span class="ref-no">[8]</span>M. Chen, D. Ren, H.-Y. Liu, S. Chowdhury, and L. Waller, "Multi-layer Born multiple-scattering model for 3D phase microscopy," <i>Optica</i> 7(5), 394–403 (2020).<span class="tag">Web で確認</span></li>
+    <li id="ref-9"><span class="ref-no">[9]</span>E. Soubies, T.-A. Pham, and M. Unser, "Efficient inversion of multiple-scattering model for optical diffraction tomography," <i>Optics Express</i> 25(18), 21786–21800 (2017). 号数は資料によって 8 と 18 の表記がある。<span class="tag">Web で確認</span></li>
+    <li id="ref-10"><span class="ref-no">[10]</span>H.-Y. Liu, D. Liu, H. Mansour, P. T. Boufounos, L. Waller, and U. S. Kamilov, "SEAGLE: Sparsity-driven image reconstruction under multiple scattering," <i>IEEE Transactions on Computational Imaging</i> 4(1), 73–86 (2018).<span class="tag">Web で確認</span></li>
+    <li id="ref-11"><span class="ref-no">[11]</span>T.-A. Pham, E. Soubies, A. Ayoub, J. Lim, D. Psaltis, and M. Unser, "Three-dimensional optical diffraction tomography with Lippmann–Schwinger model," <i>IEEE Transactions on Computational Imaging</i> 6, 727–738 (2020).<span class="tag">Web で確認</span></li>
+    <li id="ref-12"><span class="ref-no">[12]</span>G. Osnabrugge, S. Leedumrongwatthanakun, and I. M. Vellekoop, "A convergent Born series for solving the inhomogeneous Helmholtz equation in arbitrarily large media," <i>Journal of Computational Physics</i> 322, 113–124 (2016).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-13"><span class="ref-no">[13]</span>M. Lee, H. Hugonnet, and Y. Park, "Inverse problem solver for multiple light scattering using modified Born series," <i>Optica</i> 9(2), 177–182 (2022).<span class="tag">Web で確認</span></li>
+    <li id="ref-14"><span class="ref-no">[14]</span>H. Hugonnet et al., "Pupil Phase Series: A fast, accurate, and energy-conserving model for forward and inverse light scattering in thick biological samples," arXiv:2504.21369 (2025). プレプリント。論文誌への掲載は確かめていない。<span class="tag">Web で確認</span></li>
+    <li id="ref-15"><span class="ref-no">[15]</span>W. C. Chew and Y. M. Wang, "Reconstruction of two-dimensional permittivity distribution using the distorted Born iterative method," <i>IEEE Transactions on Medical Imaging</i> 9(2), 218–225 (1990).<span class="tag">Web で確認</span></li>
+    <li id="ref-16"><span class="ref-no">[16]</span>P. M. van den Berg and R. E. Kleinman, "A contrast source inversion method," <i>Inverse Problems</i> 13, 1607–1620 (1997).<span class="tag">Web で確認</span></li>
+    <li id="ref-17"><span class="ref-no">[17]</span>J. Virieux and S. Operto, "An overview of full-waveform inversion in exploration geophysics," <i>Geophysics</i> 74(6), WCC1–WCC26 (2009), doi:10.1190/1.3238367. DOI は Web で確認、巻とページは記憶。<span class="tag">Web で確認</span></li>
+    <li id="ref-18"><span class="ref-no">[18]</span>C. Bunks, F. M. Saleck, S. Zaleski, and G. Chavent, "Multiscale seismic waveform inversion," <i>Geophysics</i> 60(5), 1457–1473 (1995).<span class="tag">Web で確認</span></li>
+    <li id="ref-19"><span class="ref-no">[19]</span>S. Chowdhury et al., "High-resolution 3D refractive index microscopy of multiple-scattering samples from intensity images," <i>Optica</i> (2019).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-20"><span class="ref-no">[20]</span>L. Métivier, R. Brossier, Q. Mérigot, E. Oudet, and J. Virieux, "Measuring the misfit between seismograms using an optimal transport distance: application to full waveform inversion," <i>Geophysical Journal International</i> 205(1), 345–377 (2016).<span class="tag">Web で確認</span></li>
+    <li id="ref-21"><span class="ref-no">[21]</span>J. Lim et al., "Comparative study of iterative reconstruction algorithms for missing cone problems in optical diffraction tomography," <i>Optics Express</i> (2015).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-22"><span class="ref-no">[22]</span>L. I. Rudin, S. Osher, and E. Fatemi, "Nonlinear total variation based noise removal algorithms," <i>Physica D</i> 60, 259–268 (1992).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-23"><span class="ref-no">[23]</span>S. V. Venkatakrishnan, C. A. Bouman, and B. Wohlberg, "Plug-and-play priors for model based reconstruction," <i>IEEE Global Conference on Signal and Information Processing (GlobalSIP)</i>, 945–948 (2013).<span class="tag">Web で確認</span></li>
+    <li id="ref-24"><span class="ref-no">[24]</span>Y. Romano, M. Elad, and P. Milanfar, "The little engine that could: Regularization by denoising (RED)," <i>SIAM Journal on Imaging Sciences</i> 10(4), 1804–1844 (2017).<span class="tag">Web で確認</span></li>
+    <li id="ref-25"><span class="ref-no">[25]</span>Y. Sun, B. Wohlberg, and U. S. Kamilov, "An online plug-and-play algorithm for regularized image reconstruction," <i>IEEE Transactions on Computational Imaging</i> 5(3), 395–408 (2019).<span class="tag">Web で確認</span></li>
+    <li id="ref-26"><span class="ref-no">[26]</span>D. Ulyanov, A. Vedaldi, and V. Lempitsky, "Deep image prior," <i>CVPR</i> (2018).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-27"><span class="ref-no">[27]</span>K. C. Zhou and R. Horstmeyer, "Diffraction tomography with a deep image prior," <i>Optics Express</i> 28(9), 12872–12896 (2020).<span class="tag">Web で確認</span></li>
+    <li id="ref-28"><span class="ref-no">[28]</span>R. Liu, Y. Sun, J. Zhu, L. Tian, and U. S. Kamilov, "Recovery of continuous 3D refractive index maps from discrete intensity-only measurements using neural fields," <i>Nature Machine Intelligence</i> 4(9), 781–791 (2022).<span class="tag">Web で確認</span></li>
+    <li id="ref-29"><span class="ref-no">[29]</span>Y. Sun, Z. Xia, and U. S. Kamilov, "Efficient and accurate inversion of multiple scattering with deep learning," <i>Optics Express</i> 26, 14678 (2018). 巻とページは DOI (10.1364/OE.26.014678) からの推定。<span class="tag">Web で確認</span></li>
+    <li id="ref-30"><span class="ref-no">[30]</span>D. Ryu et al., "DeepRegularizer: Rapid resolution enhancement of tomographic imaging using deep learning," <i>IEEE Transactions on Medical Imaging</i> 40(5), 1508–1518 (2021).<span class="tag">Web で確認</span></li>
+    <li id="ref-31"><span class="ref-no">[31]</span>A. Beck and M. Teboulle, "A fast iterative shrinkage-thresholding algorithm for linear inverse problems," <i>SIAM Journal on Imaging Sciences</i> 2(1), 183–202 (2009).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-32"><span class="ref-no">[32]</span>S. Boyd, N. Parikh, E. Chu, B. Peleato, and J. Eckstein, "Distributed optimization and statistical learning via the alternating direction method of multipliers," <i>Foundations and Trends in Machine Learning</i> 3(1), 1–122 (2011).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-33"><span class="ref-no">[33]</span>A. Chambolle and T. Pock, "A first-order primal-dual algorithm for convex problems with applications to imaging," <i>Journal of Mathematical Imaging and Vision</i> 40(1), 120–145 (2011).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-34"><span class="ref-no">[34]</span>D. C. Liu and J. Nocedal, "On the limited memory BFGS method for large scale optimization," <i>Mathematical Programming</i> 45, 503–528 (1989).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-35"><span class="ref-no">[35]</span>J. Nocedal and S. J. Wright, <i>Numerical Optimization</i>, 2nd ed., Springer (2006).<span class="tag tag-mem">記憶</span></li>
+    <li id="ref-36"><span class="ref-no">[36]</span>R. F. Remis and P. M. van den Berg, "On the equivalence of the Newton–Kantorovich and distorted Born methods," <i>Inverse Problems</i> 16(1), L1–L4 (2000).<span class="tag">Web で確認</span></li>
+    <li id="ref-37"><span class="ref-no">[37]</span>D. P. Kingma and J. Ba, "Adam: A method for stochastic optimization," <i>ICLR</i> (2015).<span class="tag tag-mem">記憶</span></li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>

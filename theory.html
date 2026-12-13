@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オルガノイド ODT シミュレーションの理論</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]})"></script>
+<style>
+/* Layout: 1 カラムの技術レポート。本文は約 44em、図と表は 1040px まで広げる */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --fg: #131b20; --muted: #56636b; --line: #c9d2d7;
+  --beam: #12873f; --sim: #3d50c4; --sample: #b95a45; --sample-fill: #f1d4cb;
+  --medium: #d8e9f1; --lens: #e3edf2;
+  --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  --font-body: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+    --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27;
+    --medium: #17303a; --lens: #22323a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.85; padding: 40px max(16px, env(safe-area-inset-left, 0px)) 80px;
+}
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 52px; }
+header, section { display: grid; gap: 16px; min-width: 0; }
+.prose { max-width: 44em; display: grid; gap: 0.85em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.4em; }
+li + li { margin-top: 0.3em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.4; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+h2 { font-size: 1.4rem; padding-top: 18px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin-top: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+.lead { font-size: 1.05rem; }
+.note { color: var(--muted); font-size: 13.5px; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+.code-ref { font-size: 13px; color: var(--muted); }
+.cite { white-space: nowrap; font-size: 0.86em; color: var(--muted); }
+.cite a { color: var(--sim); text-decoration: none; }
+.cite a:hover { text-decoration: underline; }
+ol.refs { list-style: none; padding-left: 0; }
+ol.refs li { padding-left: 2.4em; text-indent: -2.4em; scroll-margin-top: 24px; }
+ol.refs li:target { background: var(--medium); }
+.ref-no { display: inline-block; width: 2.4em; text-indent: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
+dl.analogy { margin: 0; display: grid; gap: 14px; }
+dl.analogy dt { font-weight: 700; }
+dl.analogy dd { margin: 2px 0 0; padding-left: 1em; border-left: 2px solid var(--line); }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; margin: 0.4em 0; }
+
+nav.toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; font-size: 14px; }
+nav.toc a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); padding: 2px 0; }
+nav.toc a:hover { color: var(--sim); border-bottom-color: var(--sim); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 18px 18px 14px; display: grid; gap: 12px; min-width: 0; break-inside: avoid; }
+.fig-scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--fg); }
+figure img { display: block; width: 100%; height: auto; background: #fff; border-radius: 3px; }
+figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 62em; }
+figcaption b { color: var(--fg); font-weight: 500; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+thead th { font-weight: 500; color: var(--muted); font-size: 12.5px; background: var(--bg); }
+
+/* SVG の部品 */
+svg text { font-family: var(--font-body); font-size: 12px; fill: var(--fg); }
+svg .t-muted { fill: var(--muted); } svg .t-sim { fill: var(--sim); } svg .t-small { font-size: 11px; }
+svg .t-mono { font-family: var(--font-mono); } svg .t-it { font-style: italic; } svg .t-warn { fill: var(--sample); }
+.s-beam { stroke: var(--beam); stroke-width: 2.5; fill: none; stroke-linejoin: round; }
+.s-ref { stroke-dasharray: 7 5; } .s-faint { stroke-opacity: 0.6; } .s-wave { stroke-width: 1.6; stroke-opacity: 0.7; }
+.f-beam { fill: var(--beam); } .f-band { fill: var(--beam); fill-opacity: 0.16; }
+.s-line { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.s-thin { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.s-dash { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.s-slice { stroke: var(--line); stroke-width: 1; }
+.s-sim { stroke: var(--sim); stroke-width: 2; fill: none; }
+.sim-box { fill: none; stroke: var(--sim); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.optic { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+.lens { fill: var(--lens); stroke: var(--fg); stroke-width: 1.4; }
+.mirror { stroke: var(--fg); stroke-width: 4; stroke-linecap: round; }
+.medium { fill: var(--medium); }
+.organoid { fill: var(--sample-fill); stroke: var(--sample); stroke-width: 1.5; }
+.organoid-soft { fill: var(--sample-fill); fill-opacity: 0.85; stroke: var(--sample); stroke-width: 1.5; }
+.cell { fill: none; stroke: var(--sample); stroke-width: 1; }
+.dc { fill: var(--muted); fill-opacity: 0.18; stroke: var(--muted); stroke-width: 1.2; }
+.side { fill: var(--sim); fill-opacity: 0.18; stroke: var(--sim); stroke-width: 2; }
+.side-ghost { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.arc { stroke: var(--muted); stroke-opacity: 0.55; stroke-width: 1.2; fill: none; }
+.arc-main { stroke: var(--sim); stroke-width: 2.6; fill: none; }
+.s-cone { stroke: var(--sample); stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+.s-defocus { stroke: var(--sample); stroke-width: 2; fill: none; stroke-dasharray: 6 4; }
+.s-virtual { stroke: var(--beam); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+.s-hit { stroke: var(--beam); stroke-width: 6; stroke-opacity: 0.45; fill: none; }
+.s-lost { stroke: var(--sample); stroke-width: 6; fill: none; }
+.s-focal { stroke: var(--sim); stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+.absorb { fill: var(--sample); fill-opacity: 0.12; }
+.bar { fill: var(--sim); }
+.ck { fill: var(--sim); } .step { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.step-re { fill: var(--sim); fill-opacity: 0.18; stroke: var(--sim); stroke-width: 1; }
+
+@media print {
+  body { background: #fff; padding: 0; font-size: 11pt; }
+  figure, .table-wrap { border-color: #ccc; }
+  nav.toc { display: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="eyebrow">odt-organoid · docs/theory.html · 初版 2026-10-28</div>
+  <h1>オルガノイド ODT シミュレーションの理論</h1>
+  <div class="prose">
+    <p class="lead">光回折トモグラフィ (Optical Diffraction Tomography, ODT) でオルガノイドの 3 次元屈折率分布を測る構想について、シミュレーションで使っているモデルと近似をまとめる。各節の末尾に、対応するコードの場所を示す。</p>
+    <p class="note">結果の図は <code>../results/</code> の画像を読み込んでいる。このファイルを docs フォルダに置いたまま開くこと。PDF が必要なときは、ブラウザの印刷機能で PDF に保存する。数式の表示にはインターネット接続が必要。</p>
+  </div>
+  <nav class="toc" aria-label="目次">
+    <a href="#s0">0. 原理を感覚的に理解する</a>
+    <a href="#s1">1. 問題設定と全体の流れ</a>
+    <a href="#s2">2. 波動方程式とスカラー近似</a>
+    <a href="#s3">3. 角スペクトル法</a>
+    <a href="#s4">4. マルチスライス BPM</a>
+    <a href="#s5">5. スカラー Mie 級数による検証</a>
+    <a href="#s6">6. オルガノイドの屈折率ファントム</a>
+    <a href="#s7">7. 計測モデル</a>
+    <a href="#s8">8. 再構成 I：フーリエ回折定理</a>
+    <a href="#s9">9. 再構成 II：BPM による反復再構成</a>
+    <a href="#s10">10. 計算規模</a>
+    <a href="#s11">11. これまでの数値結果</a>
+    <a href="#s12">12. 限界と今後の課題</a>
+    <a href="#refs">参考文献</a>
+  </nav>
+</header>
+
+<!-- ================================================================ 0 -->
+<section id="s0">
+  <h2>0. 原理を感覚的に理解する</h2>
+  <div class="prose">
+    <p>この節では数式を使わずに、ODT が何を測っているのか、なぜオルガノイドが難しいのか、シミュレーションで何をしているのかを説明する。詳しい理論は 1 節以降にある。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 545" role="img" aria-label="ODT の原理の模式図。(a) 細胞を通った部分だけ光の波面が遅れる。(b) 遅れは干渉縞のずれとして見える。(c) 多くの角度から照らすと立体になるが、真横からは照らせない。(d) 薄い試料では光は 1 回曲がるだけだが、厚い試料では何度も曲がる。">
+        <defs>
+          <marker id="f0-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-beam" d="M0,1 L9,5 L0,9 z"/></marker>
+          <marker id="f0-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" fill-opacity="0.5"/></marker>
+        </defs>
+
+        <!-- (a) 位相の遅れ -->
+        <text x="20" y="26" class="t-muted">(a) 屈折率が高いところで光が遅れる</text>
+        <path class="s-beam s-wave" d="M60,50 V240"/><path class="s-beam s-wave" d="M95,50 V240"/>
+        <path class="s-beam s-wave" d="M130,50 V240"/><path class="s-beam s-wave" d="M165,50 V240"/>
+        <ellipse class="organoid" cx="245" cy="145" rx="40" ry="58"/>
+        <path class="s-beam s-wave" d="M325,50 L325,85 Q300,145 325,205 L325,240"/>
+        <path class="s-beam s-wave" d="M360,50 L360,85 Q335,145 360,205 L360,240"/>
+        <path class="s-beam s-wave" d="M395,50 L395,85 Q370,145 395,205 L395,240"/>
+        <path class="s-beam s-wave" d="M430,50 L430,85 Q405,145 430,205 L430,240"/>
+        <line class="s-beam" x1="60" y1="262" x2="160" y2="262" marker-end="url(#f0-a)"/>
+        <text x="170" y="266" class="t-small t-muted">光の進む向き</text>
+        <text x="112" y="44" text-anchor="middle" class="t-small">そろった波面</text>
+        <text x="245" y="44" text-anchor="middle" class="t-small">細胞</text>
+        <text x="378" y="44" text-anchor="middle" class="t-small">通った部分だけ遅れる</text>
+
+        <!-- (b) 干渉縞 -->
+        <text x="520" y="26" class="t-muted">(b) 遅れは干渉縞のずれとして見える</text>
+        <g id="f0-fr"></g>
+        <rect x="560" y="60" width="160" height="170" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <rect x="780" y="60" width="160" height="170" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="860" cy="145" r="42" style="fill: none; stroke: var(--sample); stroke-width: 1.5; stroke-dasharray: 4 3"/>
+        <text x="640" y="250" text-anchor="middle" class="t-small">試料なし：まっすぐな縞</text>
+        <text x="860" y="250" text-anchor="middle" class="t-small">試料あり：縞がずれる</text>
+        <text x="860" y="266" text-anchor="middle" class="t-small t-muted">ずれの量 ＝ 遅れの量</text>
+
+        <!-- (c) 多方向から照らす -->
+        <text x="20" y="300" class="t-muted">(c) 角度を変えて照らし、立体にする</text>
+        <line class="s-beam" x1="191" y1="322" x2="232.5" y2="380.7" marker-end="url(#f0-a)"/>
+        <line class="s-beam" x1="153.6" y1="364.6" x2="217.4" y2="397.8" marker-end="url(#f0-a)"/>
+        <line class="s-beam" x1="140" y1="420" x2="212" y2="420" marker-end="url(#f0-a)"/>
+        <line class="s-beam" x1="153.6" y1="475.4" x2="217.4" y2="442.2" marker-end="url(#f0-a)"/>
+        <line class="s-beam" x1="191" y1="518" x2="232.5" y2="459.3" marker-end="url(#f0-a)"/>
+        <line x1="260" y1="318" x2="260" y2="368" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#f0-g)"/>
+        <line x1="260" y1="525" x2="260" y2="475" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#f0-g)"/>
+        <circle class="organoid" cx="260" cy="420" r="38"/>
+        <circle class="cell" cx="250" cy="410" r="7"/><circle class="cell" cx="272" cy="412" r="7"/>
+        <circle class="cell" cx="258" cy="432" r="7"/>
+        <line class="s-beam s-faint" x1="302" y1="420" x2="380" y2="420" marker-end="url(#f0-a)"/>
+        <text x="390" y="416" class="t-small">透過光を</text>
+        <text x="390" y="431" class="t-small">毎回撮る</text>
+        <text x="272" y="334" class="t-small t-muted">真横からは</text>
+        <text x="272" y="349" class="t-small t-muted">照らせない</text>
+        <text x="50" y="384" class="t-small">照明の</text>
+        <text x="50" y="399" class="t-small">角度を変える</text>
+
+        <!-- (d) 単一散乱と多重散乱 -->
+        <text x="520" y="300" class="t-muted">(d) 薄い試料と厚い試料の違い</text>
+        <rect class="organoid" x="585" y="335" width="24" height="160" rx="4"/>
+        <circle class="cell" cx="597" cy="414" r="8"/>
+        <polyline class="s-beam" points="530,414 597,414 720,372" marker-end="url(#f0-a)"/>
+        <text x="620" y="520" text-anchor="middle" class="t-small">薄い：1 回曲がるだけ</text>
+        <circle class="organoid" cx="850" cy="415" r="72"/>
+        <circle class="cell" cx="808" cy="420" r="9"/><circle class="cell" cx="832" cy="392" r="9"/>
+        <circle class="cell" cx="858" cy="436" r="9"/><circle class="cell" cx="884" cy="398" r="9"/>
+        <circle class="cell" cx="848" cy="360" r="9"/><circle class="cell" cx="870" cy="465" r="9"/>
+        <polyline class="s-beam" points="745,428 808,420 832,392 858,436 884,398 975,450" marker-end="url(#f0-a)"/>
+        <text x="850" y="520" text-anchor="middle" class="t-small">厚い：何度も曲がる（多重散乱）</text>
+      </svg>
+    </div>
+    <figcaption><b>図 0-1　ODT の原理の模式図。</b>(a) 透明な細胞は光を暗くしないが、通った光を遅らせる。(b) 遅れは、基準の光と重ねたときの干渉縞のずれとして見える。(c) 照明の角度を変えて何枚も撮ると、どの深さで遅れたかが分かる。ただし真横からは照らせない。(d) 薄い試料では光は 1 回曲がるだけとみなせるが、オルガノイドのような厚い試料では何度も曲がる。</figcaption>
+  </figure>
+
+  <h3>透明な細胞は「光の遅れ」で見る</h3>
+  <div class="prose">
+    <p>細胞はほとんど透明なので、普通に撮ってもよく見えない。しかし、細胞の中は水より少しだけ屈折率が高い。屈折率が高いところでは光がゆっくり進むので、細胞を通った光は、通らなかった光より少し遅れて出てくる (図 0-1a)。暗くはならないが、波の山と谷の位置がずれる。このずれを位相と呼ぶ。</p>
+    <p>遅れの量は、光が通った道のりに沿って屈折率を足し合わせたものになる。核のように屈折率が少し違うところを通ると遅れ方が変わるので、遅れの分布を測れば中の構造が分かる。</p>
+  </div>
+
+  <h3>どれくらい遅れるのか</h3>
+  <div class="prose">
+    <p>遅れはとても小さい。細胞 1 個 (厚さ約 10 µm) を通った光は、水の中だけを通った光より、波の半周期分ほど遅れるだけである。距離にすると 0.3 µm ほどで、髪の毛の太さの数百分の一にあたる。</p>
+    <p>一方、細胞が何百個も集まったオルガノイドでは、遅れが積み重なる。直径 100 µm では波の 5 周期分、直径 500 µm では 25 周期分を超える。この「遅れが大きすぎる」ことが、後で述べる難しさの一つになる。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 200" role="img" aria-label="中心を通る光の遅れ。細胞 1 個で約 0.5 波長、直径 100 µm のオルガノイドで約 5 波長、直径 500 µm で約 26 波長。">
+        <line class="s-thin" x1="250" y1="24" x2="250" y2="176"/>
+        <text x="236" y="52" text-anchor="end">細胞 1 個（厚さ 10 µm）</text>
+        <rect x="250" y="36" width="14" height="24" rx="4" class="bar"/>
+        <text x="272" y="53" class="t-mono">0.5 波長</text>
+        <text x="236" y="102" text-anchor="end">オルガノイド（直径 100 µm）</text>
+        <rect x="250" y="86" width="138" height="24" rx="4" class="bar"/>
+        <text x="396" y="103" class="t-mono">5 波長</text>
+        <text x="236" y="152" text-anchor="end">オルガノイド（直径 500 µm）</text>
+        <rect x="250" y="136" width="676" height="24" rx="4" class="bar"/>
+        <text x="934" y="153" class="t-mono">26 波長</text>
+        <text x="250" y="194" class="t-small t-muted">中心を通る光が、水の中だけを通った光より何波長分遅れるか（緑色の光、細胞質の屈折率 1.365 として概算）</text>
+      </svg>
+    </div>
+    <figcaption><b>図 0-2　光の遅れの大きさ。</b>遅れは試料の厚さに比例して積み重なる。細胞 1 個では波の半分ほどだが、オルガノイドでは何周期分にもなり、位相の数え間違い (図 0-3a) や多重散乱が起きやすくなる。</figcaption>
+  </figure>
+
+  <h3>遅れは干渉縞で測る</h3>
+  <div class="prose">
+    <p>カメラは光の明るさしか測れず、遅れを直接は測れない。そこで、試料を通らない基準の光を、少し斜めにして重ねる。2 つの光が強め合う所と弱め合う所が交互に並び、細かい縞模様ができる。これがホログラムである (図 0-1b)。</p>
+    <p>試料で光が遅れると、その場所だけ縞がずれる。縞のずれ方を計算で読み取れば、遅れの分布と明るさの分布の両方が 1 枚の写真から得られる。水面に 2 か所から波を立てたときの模様が、片方の波を遅らせるとずれるのと同じ理屈である。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="(a) 位相は時計の針のように 1 周以内の値しか分からない。(b) 構造は様々な向きと細かさの縞模様の重ね合わせとして考えられる。(c) 斜めに進む光と一緒に計算の窓を動かす。">
+        <defs>
+          <pattern id="f0b-p1" patternUnits="userSpaceOnUse" width="16" height="16"><rect x="0" y="0" width="16" height="8" fill="currentColor" fill-opacity="0.4"/></pattern>
+          <pattern id="f0b-p2" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(35)"><rect x="0" y="0" width="3.5" height="7" fill="currentColor" fill-opacity="0.4"/></pattern>
+          <pattern id="f0b-p3" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(-60)"><rect x="0" y="0" width="5" height="10" fill="currentColor" fill-opacity="0.4"/></pattern>
+          <pattern id="f0b-p4" patternUnits="userSpaceOnUse" width="14" height="14"><rect x="0" y="0" width="7" height="14" fill="currentColor" fill-opacity="0.4"/></pattern>
+          <marker id="f0b-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+        </defs>
+
+        <!-- (a) 時計の針 -->
+        <text x="20" y="26" class="t-muted">(a) 位相は時計の針のようなもの</text>
+        <circle cx="90" cy="76" r="30" class="optic"/>
+        <line x1="90" y1="76" x2="110" y2="56" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="90" cy="76" r="3" fill="currentColor"/>
+        <text x="136" y="70" class="t-small">見えるのは針の向きだけ</text>
+        <text x="136" y="86" class="t-small">何周したかは分からない</text>
+        <line class="s-thin" x1="40" y1="250" x2="305" y2="250" marker-end="url(#f0b-a)"/>
+        <text x="305" y="266" text-anchor="end" class="t-small t-muted">場所</text>
+        <line x1="40" y1="250" x2="300" y2="130" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="300" y="122" text-anchor="end" class="t-small">実際の遅れ（5 周分）</text>
+        <polyline class="s-sim" points="40,250 92,226 92,250 144,226 144,250 196,226 196,250 248,226 248,250 300,226"/>
+        <text x="40" y="280" class="t-small t-sim">カメラで分かる値：1 周ごとに 0 に戻る</text>
+
+        <!-- (b) 縞模様の重ね合わせ -->
+        <text x="360" y="26" class="t-muted">(b) 構造を縞模様の重ね合わせとして見る</text>
+        <rect x="370" y="50" width="62" height="62" fill="url(#f0b-p1)" stroke="currentColor" stroke-width="1"/>
+        <text x="447" y="87" text-anchor="middle">＋</text>
+        <rect x="462" y="50" width="62" height="62" fill="url(#f0b-p2)" stroke="currentColor" stroke-width="1"/>
+        <text x="539" y="87" text-anchor="middle">＋</text>
+        <rect x="554" y="50" width="62" height="62" fill="url(#f0b-p3)" stroke="currentColor" stroke-width="1"/>
+        <text x="631" y="87" text-anchor="middle">…</text>
+        <text x="370" y="132" class="t-small">向きと細かさの違う縞を足し合わせると、どんな構造も表せる</text>
+        <rect x="370" y="160" width="62" height="62" fill="url(#f0b-p4)" stroke="currentColor" stroke-width="1"/>
+        <line class="s-thin" x1="370" y1="236" x2="432" y2="236" marker-end="url(#f0b-a)"/>
+        <text x="438" y="240" class="t-small t-muted">光の進む向き</text>
+        <text x="446" y="182" class="t-small">光の進む向きにだけ変わる縞は、</text>
+        <text x="446" y="198" class="t-small">真横から照らせないので測りにくい</text>
+        <text x="446" y="214" class="t-small t-muted">（ミッシングコーン）</text>
+
+        <!-- (c) 窓を動かす -->
+        <text x="690" y="26" class="t-muted">(c) 計算の窓を光と一緒に動かす</text>
+        <polygon class="f-band" points="700,230 980,85 980,125 700,270"/>
+        <line class="s-beam" x1="700" y1="250" x2="975" y2="107.6"/>
+        <rect class="sim-box" x="705" y="190" width="80" height="90"/>
+        <rect class="sim-box" x="800" y="140" width="80" height="90"/>
+        <rect class="sim-box" x="895" y="91" width="80" height="90"/>
+        <text x="700" y="60" class="t-small">斜めに進む光を、</text>
+        <text x="700" y="76" class="t-small">窓ごと追いかけて計算する</text>
+        <text x="700" y="296" class="t-small t-muted">青い破線が計算の窓。光はいつも窓の中央にある</text>
+      </svg>
+    </div>
+    <figcaption><b>図 0-3　3 つの考え方の模式図。</b>(a) 位相は 1 周 (2π) ごとに元に戻るので、カメラからは 1 周以内の値しか分からない。何周分遅れたかは、隣どうしをつなげて数え直す。(b) どんな構造も、向きと細かさの違う縞模様の足し合わせとして表せる。1 回の撮影で測れるのはその一部で、角度を変えて集める。(c) 斜めの照明では、光が進むにつれて横へずれる。計算の窓を光と一緒に動かすと、狭い窓で計算できる (斜交座標、4.3 節)。</figcaption>
+  </figure>
+
+  <h3>位相は時計の針のようなもの</h3>
+  <div class="prose">
+    <p>干渉縞から分かる遅れは、時計の長針の向きに似ている (図 0-3a)。針の向きは分かっても、何周したかは分からない。遅れが波の 1 周期を超えると、値は 0 に戻ってしまう。</p>
+    <p>そこで、隣り合う場所どうしで針の向きを比べ、「ここで 1 周増えた」と数え直して本当の遅れを復元する。これを位相アンラッピングと呼ぶ。遅れがゆっくり変わるなら簡単だが、オルガノイドのように遅れが何周にもなり、しかも場所によって急に変わると、数え間違いが起きる。Step 3 の図に残った段差は、この数え間違いである。</p>
+  </div>
+
+  <h3>角度を変えると立体になる：CT と同じ考え方</h3>
+  <div class="prose">
+    <p>1 方向から照らしただけでは、遅れが手前で生じたのか奥で生じたのか区別できない。厚さ方向の情報が 1 枚に重なってしまうからである。病院の X 線 CT が体の周りを回りながら撮るのと同じように、照明の角度を変えて何十枚も撮ると、どの深さで遅れが生じたかを割り出せる (図 0-1c)。こうして 3 次元の屈折率分布を組み立てるのが ODT である。</p>
+    <p>ただし顕微鏡では、対物レンズが受け入れられる角度に限りがあり、真横から照らすことはできない。そのため、厚さ方向の細かい情報が欠け、像が縦方向に少しぼやけて伸びる。この欠けをミッシングコーンと呼ぶ。</p>
+  </div>
+
+  <h3>構造を縞模様に分けて考える</h3>
+  <div class="prose">
+    <p>音がいろいろな高さの音の重ね合わせで表せるように、3 次元の構造も、向きと細かさの違う縞模様の重ね合わせで表せる (図 0-3b)。粗い縞は全体の形を、細かい縞は核の輪郭のような細部を表す。</p>
+    <p>ODT の 1 回の撮影で分かるのは、この縞模様のうち特定の組み合わせだけである。照明の角度を変えると、別の組み合わせが分かる。多くの角度で撮って集めた縞を足し合わせれば、構造が再現できる。ジグソーパズルのピースを、撮影のたびに数枚ずつもらって組み立てるようなものである。</p>
+    <p>ただし、どの角度で撮ってももらえないピースがある。光の進む向きにだけ変わる縞である。これを測るには真横から照らす必要があるが、顕微鏡ではそれができない。この欠けたピースの集まりがミッシングコーンで、像が縦方向にぼやけたり、全体の屈折率が低く見えたりする原因になる。</p>
+    <p>今回の 49 方向の撮影では、本来集められるピースのうち、実際に手に入ったのは 2% ほどだった。残りは、「屈折率は水より低くならない」といった常識を使って埋める (8.5 節)。</p>
+  </div>
+
+  <h3>X 線 CT との違い：光は曲がる</h3>
+  <div class="prose">
+    <p>X 線はほぼまっすぐ進むが、可視光は波長が細胞の構造と同じくらいなので、構造に当たると曲がって広がる (回折・散乱)。細かい構造ほど光を大きな角度に曲げる。ODT では、この曲がり方も手がかりにして構造を求める。</p>
+    <p>試料が薄く、屈折率の差も小さければ、光は「試料の中で 1 回だけ曲がる」とみなせる (図 0-1d 左)。この見方に立つと、測った光と 3 次元の構造が簡単な関係で結びつき、計算も速い。細胞 1 個程度の観察では、この方法が標準的に使われている<span class="cite">[<a href="#ref-1">1</a>, <a href="#ref-2">2</a>]</span>。</p>
+  </div>
+
+  <h3>Born 近似と Rytov 近似の違い</h3>
+  <div class="prose">
+    <p>「1 回だけ曲がる」とみなす方法には、代表的なものが 2 つある。違いは、試料による光の変化をどう数えるかにある。</p>
+    <ul>
+      <li><b>Born 近似</b>は、試料があるときとないときの光の「差」をそのまま使う。変化が小さいうちはよいが、遅れが大きくなると差が意味を持たなくなる。波が半周期ずれると、差はかえって小さく見えてしまうからである。</li>
+      <li><b>Rytov 近似</b>は、遅れそのもの (時計の針が何周したか) を足し算で扱う。遅れが何周期になっても、ゆっくり変わる限りは成り立つ。細胞の観察で標準的に使われるのはこちらである。</li>
+    </ul>
+    <p>Rytov 近似のほうが厚い試料に強いが、代わりに位相アンラッピングが必要になる。どちらも「1 回だけ曲がる」前提なので、多重散乱には耐えられない。</p>
+  </div>
+
+  <h3>オルガノイドが難しい理由</h3>
+  <div class="prose">
+    <p>オルガノイドは細胞が何百個も集まった塊で、厚さは細胞の 10 倍から 50 倍になる。光は奥へ進む間に、細胞や核に当たって何度も曲げられる (図 0-1d 右)。これを多重散乱と呼ぶ。すりガラスを 1 枚通すとぼやけるだけだが、何枚も重ねると向こうがほとんど見えなくなるのと似ている。</p>
+    <p>多重散乱が強いと、「1 回だけ曲がる」という前提が崩れ、標準的な方法では屈折率が低く出たり、奥の層の像が崩れたりする。また、遅れが波の数十周期分にもなるため、縞のずれを数え間違えやすくなる。本プロジェクトのシミュレーションでも、直径 100 µm のオルガノイドでこの失敗が実際に起きた (11 節)。</p>
+  </div>
+
+  <h3>どこまで細かく見えるか</h3>
+  <div class="prose">
+    <p>光は波なので、波長より細かいものはぼやけてしまう。今回の条件 (緑色の光、波長 0.53 µm) では、横方向は 0.2 µm 程度まで見分けられる。細胞の核や核小体は十分に見えるが、細胞内の小さな粒の形までは分からない。</p>
+    <p>縦方向 (光の進む向き) は、真横から照らせないため、横方向の 3 倍ほど粗くなる。顕微鏡の像が縦に少し伸びて見えるのはこのためである。</p>
+    <p>見える細かさと、厚い試料への強さは引き換えの関係にある。波長の長い光 (赤や近赤外) は、夕日が赤く見えるのと同じく散乱されにくい傾向があり、厚い試料の奥まで届きやすい。代わりに、見分けられる細かさは波長に比例して粗くなる。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="見分けられる最小の大きさを細胞と比べた図。緑色の光と NA 1.2 では横 0.22 µm、縦 0.71 µm。近赤外の光と NA 0.8 では横 0.53 µm、縦 3.2 µm。">
+        <defs><marker id="f0d-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker></defs>
+        <text x="20" y="26" class="t-muted">(a) 細胞 1 個と比べる（1 µm = 20 画素）</text>
+        <circle class="organoid" cx="170" cy="155" r="100"/>
+        <ellipse cx="182" cy="150" rx="55" ry="47" style="fill: var(--sample-fill); stroke: var(--sample); stroke-width: 1.2; filter: brightness(0.93)"/>
+        <circle class="cell" cx="196" cy="140" r="14"/>
+        <text x="160" y="168" text-anchor="middle" class="t-small t-muted">核</text>
+        <text x="196" y="122" text-anchor="middle" class="t-small t-muted">核小体</text>
+        <text x="170" y="282" text-anchor="middle" class="t-small t-muted">細胞（直径 10 µm）</text>
+        <ellipse class="bar" cx="110" cy="200" rx="2.2" ry="7.1"/>
+        <line class="s-thin" x1="114" y1="203" x2="378" y2="232"/>
+        <text x="60" y="226" class="t-small t-sim">見分けられる最小の粒</text>
+
+        <text x="380" y="26" class="t-muted">(b) 見分けられる最小の粒を拡大（1 µm = 60 画素）</text>
+        <rect x="380" y="40" width="600" height="245" class="optic" rx="4"/>
+        <line class="s-thin" x1="420" y1="230" x2="420" y2="80" marker-end="url(#f0d-a)"/>
+        <text x="430" y="86" class="t-small t-muted">光の進む向き（縦）</text>
+        <ellipse class="bar" cx="560" cy="160" rx="6.6" ry="21.3"/>
+        <text x="560" y="256" text-anchor="middle" class="t-small">緑 532 nm・NA 1.2</text>
+        <text x="560" y="272" text-anchor="middle" class="t-small t-muted">横 0.22 µm × 縦 0.71 µm</text>
+        <ellipse class="bar" cx="790" cy="143" rx="15.9" ry="96" style="fill-opacity: 0.55"/>
+        <text x="790" y="256" text-anchor="middle" class="t-small">近赤外 850 nm・NA 0.8</text>
+        <text x="790" y="272" text-anchor="middle" class="t-small t-muted">横 0.53 µm × 縦 3.2 µm</text>
+        <line x1="900" y1="70" x2="960" y2="70" stroke="currentColor" stroke-width="3"/>
+        <text x="930" y="62" text-anchor="middle" class="t-small">1 µm</text>
+      </svg>
+    </div>
+    <figcaption><b>図 0-4　見分けられる細かさ。</b>楕円は、光の帯域から決まる「見分けられる最小の粒」の目安。(a) 緑色の光と NA 1.2 では、細胞や核に比べて十分小さい。(b) 縦方向は横方向の約 3 倍粗い。大きなオルガノイド向けに近赤外の光と NA 0.8 にすると、横で約 2.4 倍、縦で約 4.5 倍粗くなる。</figcaption>
+  </figure>
+
+  <h3>シミュレーションで何をしているか</h3>
+  <div class="prose">
+    <p>実験装置を作る前に、計算機の中で一連の流れを再現し、どこまで正しく測れるかを確かめている。</p>
+    <ol>
+      <li><b>仮想のオルガノイドを作る。</b>細胞質、核、脂肪滴などに、それらしい屈折率を割り当てた 3 次元のモデルを作る。正解が分かっているので、後で答え合わせができる。</li>
+      <li><b>光の進み方を計算する。</b>オルガノイドを厚さ 0.1 µm の薄い板の積み重ねとみなす。光は 1 枚の板を通るたびに少し遅れ、板と板の間では波として広がりながら進む。これを何百枚分も繰り返すと、何度も曲がる光の様子まで計算できる。この方法をマルチスライス法 (BPM) と呼ぶ。</li>
+      <li><b>仮想のカメラで撮る。</b>基準の光と重ねてホログラムを作り、カメラの画素の粗さや雑音も加える。</li>
+      <li><b>3 次元に組み立て直して、正解と比べる。</b>再構成した屈折率分布を、最初に作ったモデルと比べ、どれだけ合っているかを数値で評価する。</li>
+    </ol>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1020 530" role="img" aria-label="シミュレーション全体の流れ。Step 1 で BPM の精度を確かめ、Step 2 で仮想オルガノイドを作り、Step 3 で 49 方向の計測をシミュレーションして測定データを作る。Step 4a と Step 4b でそれぞれ再構成し、正解と比較する。">
+        <defs>
+          <marker id="f0e-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- Step 1 -->
+        <rect class="optic" x="20" y="40" width="170" height="80" rx="6"/>
+        <text x="105" y="64" text-anchor="middle" class="t-sim t-small">Step 1</text>
+        <text x="105" y="84" text-anchor="middle">BPM の精度を確認</text>
+        <text x="105" y="104" text-anchor="middle" class="t-small t-muted">球で厳密解と比べる</text>
+        <!-- Step 2 -->
+        <rect class="optic" x="20" y="200" width="170" height="80" rx="6"/>
+        <text x="105" y="224" text-anchor="middle" class="t-sim t-small">Step 2</text>
+        <text x="105" y="244" text-anchor="middle">仮想オルガノイド</text>
+        <text x="105" y="264" text-anchor="middle" class="t-small t-muted">屈折率の正解を作る</text>
+        <!-- Step 3 -->
+        <rect class="sim-box" x="230" y="110" width="330" height="300" rx="6"/>
+        <text x="245" y="132" class="t-sim">Step 3　計測シミュレーション</text>
+        <rect class="optic" x="250" y="145" width="270" height="36" rx="4"/>
+        <text x="385" y="168" text-anchor="middle">① 照明の角度を選ぶ</text>
+        <rect class="optic" x="250" y="193" width="270" height="36" rx="4"/>
+        <text x="385" y="216" text-anchor="middle">② BPM で試料を通す</text>
+        <rect class="optic" x="250" y="241" width="270" height="36" rx="4"/>
+        <text x="385" y="264" text-anchor="middle">③ 中心面へ戻し、瞳で切る</text>
+        <rect class="optic" x="250" y="289" width="270" height="36" rx="4"/>
+        <text x="385" y="312" text-anchor="middle">④ ホログラムを作り、雑音を加える</text>
+        <rect class="optic" x="250" y="337" width="270" height="36" rx="4"/>
+        <text x="385" y="360" text-anchor="middle">⑤ 複素場を取り出す</text>
+        <line class="s-line" x1="385" y1="181" x2="385" y2="191" marker-end="url(#f0e-a)"/>
+        <line class="s-line" x1="385" y1="229" x2="385" y2="239" marker-end="url(#f0e-a)"/>
+        <line class="s-line" x1="385" y1="277" x2="385" y2="287" marker-end="url(#f0e-a)"/>
+        <line class="s-line" x1="385" y1="325" x2="385" y2="335" marker-end="url(#f0e-a)"/>
+        <path class="s-thin" d="M520,355 H545 V163 H524" marker-end="url(#f0e-a)"/>
+        <text x="566" y="252" class="t-small">49 方向</text>
+        <text x="566" y="267" class="t-small">くり返す</text>
+        <!-- Step 1, 2 → Step 3 -->
+        <path class="s-dash" d="M190,80 H222 V205 H246" marker-end="url(#f0e-a)"/>
+        <path class="s-line" d="M190,240 H212 V217 H246" marker-end="url(#f0e-a)"/>
+        <!-- Step 3 → 測定データ -->
+        <path class="s-line" d="M385,373 V392 H680 V279" marker-end="url(#f0e-a)"/>
+        <rect class="optic" x="620" y="225" width="120" height="50" rx="4" style="stroke: var(--beam)"/>
+        <text x="680" y="246" text-anchor="middle">測定データ</text>
+        <text x="680" y="264" text-anchor="middle" class="t-small t-muted">複素場 × 49 方向</text>
+        <!-- 測定データ → 4a, 4b -->
+        <path class="s-line" d="M740,240 H760 V170 H776" marker-end="url(#f0e-a)"/>
+        <path class="s-line" d="M740,260 H760 V320 H776" marker-end="url(#f0e-a)"/>
+        <rect class="optic" x="780" y="130" width="210" height="80" rx="6"/>
+        <text x="885" y="154" text-anchor="middle" class="t-sim t-small">Step 4a</text>
+        <text x="885" y="174" text-anchor="middle">フーリエ回折定理</text>
+        <text x="885" y="194" text-anchor="middle" class="t-small t-muted">1 回だけ曲がるとみなして一気に解く</text>
+        <rect class="optic" x="780" y="280" width="210" height="80" rx="6"/>
+        <text x="885" y="304" text-anchor="middle" class="t-sim t-small">Step 4b</text>
+        <text x="885" y="324" text-anchor="middle">反復再構成</text>
+        <text x="885" y="344" text-anchor="middle" class="t-small t-muted">BPM で予測し、測定に合わせ込む</text>
+        <!-- → 比較 -->
+        <rect class="optic" x="780" y="430" width="210" height="60" rx="6" style="stroke: var(--sample)"/>
+        <text x="885" y="456" text-anchor="middle">正解と比べる</text>
+        <text x="885" y="474" text-anchor="middle" class="t-small t-muted">偏り・RMSE・相関</text>
+        <path class="s-line" d="M990,170 H1008 V460 H994" marker-end="url(#f0e-a)"/>
+        <line class="s-line" x1="885" y1="360" x2="885" y2="426" marker-end="url(#f0e-a)"/>
+        <path class="s-cone" d="M105,280 V508 H885 V494" marker-end="url(#f0e-a)"/>
+        <text x="450" y="500" text-anchor="middle" class="t-small t-warn">正解（答え合わせ用）</text>
+        <text x="216" y="156" text-anchor="end" class="t-small t-muted">精度の</text>
+        <text x="216" y="170" text-anchor="end" class="t-small t-muted">保証</text>
+      </svg>
+    </div>
+    <figcaption><b>図 0-5　シミュレーション全体の流れ。</b>Step 1 で、光の進み方の計算 (BPM) が十分正確かを確かめておく。Step 2 で作った仮想オルガノイドの屈折率を、Step 3 では z の面ごとに BPM へ渡し、49 方向の計測を再現して測定データを作る。Step 4a と 4b はこのデータだけから屈折率を求め、最後に Step 2 の正解と比べて答え合わせをする。</figcaption>
+  </figure>
+
+  <h3>多重散乱に強い再構成の考え方</h3>
+  <div class="prose">
+    <p>「1 回だけ曲がる」前提が使えないなら、何度も曲がる光をそのまま計算に入れて逆算すればよい。考え方は、地図を描いては実際の写真と見比べて直す作業に似ている。</p>
+    <ol>
+      <li>オルガノイドの中身を仮に決める (最初は空っぽでよい)。</li>
+      <li>その中身で光がどう進むかを、上の 2 の方法で計算する。</li>
+      <li>計算したホログラムと、実際に測ったホログラムを比べる。</li>
+      <li>ずれが小さくなる方向に、中身を少しずつ直す。</li>
+    </ol>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 320" role="img" aria-label="反復再構成のループ。中身を仮に決め、BPM で光の進み方を計算し、測定と比べ、ずれが減る向きに中身を直す。これを何百回もくり返す。">
+        <defs><marker id="f0f-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker></defs>
+        <rect class="optic" x="60" y="40" width="240" height="64" rx="6"/>
+        <text x="180" y="66" text-anchor="middle">① 中身（屈折率）を仮に決める</text>
+        <text x="180" y="86" text-anchor="middle" class="t-small t-muted">最初は空っぽ（水だけ）</text>
+        <rect class="optic" x="400" y="40" width="240" height="64" rx="6"/>
+        <text x="520" y="66" text-anchor="middle">② 光の進み方を計算する</text>
+        <text x="520" y="86" text-anchor="middle" class="t-small t-muted">BPM で 2 方向ぶんの予測を作る</text>
+        <rect class="optic" x="400" y="190" width="240" height="64" rx="6"/>
+        <text x="520" y="216" text-anchor="middle">③ 測定と比べる</text>
+        <text x="520" y="236" text-anchor="middle" class="t-small t-muted">ずれ ＋ 常識からの外れ</text>
+        <rect class="optic" x="60" y="190" width="240" height="64" rx="6"/>
+        <text x="180" y="216" text-anchor="middle">④ 中身を少し直す</text>
+        <text x="180" y="236" text-anchor="middle" class="t-small t-muted">ずれが減る向きへ（自動微分）</text>
+        <line class="s-line" x1="300" y1="72" x2="396" y2="72" marker-end="url(#f0f-a)"/>
+        <line class="s-line" x1="520" y1="104" x2="520" y2="186" marker-end="url(#f0f-a)"/>
+        <line class="s-line" x1="400" y1="222" x2="304" y2="222" marker-end="url(#f0f-a)"/>
+        <line class="s-line" x1="180" y1="190" x2="180" y2="108" marker-end="url(#f0f-a)"/>
+        <text x="350" y="142" text-anchor="middle" class="t-sim">何百回もくり返す</text>
+        <text x="350" y="160" text-anchor="middle" class="t-small t-muted">毎回、照明の方向を変える</text>
+        <rect class="optic" x="740" y="160" width="200" height="44" rx="4" style="stroke: var(--beam)"/>
+        <text x="840" y="187" text-anchor="middle">測定データ（Step 3）</text>
+        <line class="s-line" x1="740" y1="182" x2="644" y2="206" marker-end="url(#f0f-a)"/>
+        <rect class="optic" x="740" y="232" width="200" height="56" rx="4"/>
+        <text x="840" y="255" text-anchor="middle">常識</text>
+        <text x="840" y="274" text-anchor="middle" class="t-small t-muted">水より低くならない・なめらか</text>
+        <line class="s-line" x1="740" y1="258" x2="644" y2="240" marker-end="url(#f0f-a)"/>
+        <text x="180" y="296" text-anchor="middle" class="t-small">ずれが十分小さくなったら、</text>
+        <text x="180" y="312" text-anchor="middle" class="t-small">そのときの中身が答え</text>
+        <line class="s-dash" x1="180" y1="254" x2="180" y2="282"/>
+        <text x="740" y="70" class="t-small t-muted">重い計算はここ</text>
+        <line class="s-thin" x1="736" y1="66" x2="644" y2="72" marker-end="url(#f0f-a)"/>
+      </svg>
+    </div>
+    <figcaption><b>図 0-6　多重散乱に強い反復再構成のループ。</b>仮に決めた中身で光の進み方を計算し (②)、測定と比べ (③)、ずれが減る向きに中身を直す (④)。②では何度も曲がる光をそのまま計算するので、多重散乱の影響も自然に含まれる。③では測定とのずれに加えて、「水より低くならない」「同じ核の中はなめらか」という常識からの外れも罰点として数える。</figcaption>
+  </figure>
+  <div class="prose">
+    <p>これを何百回も繰り返すと、測定に合う中身に近づいていく。多重散乱をそのまま扱えるのが強みで、代わりに計算が重い。どの方向に直せばよいかは、計算を逆向きにたどる手法 (自動微分) でまとめて求める。これが Step 4b の反復再構成である (9 節)。同じ考え方は、多重散乱する試料の ODT で提案されている<span class="cite">[<a href="#ref-3">3</a>, <a href="#ref-4">4</a>]</span>。</p>
+  </div>
+
+  <h3>シミュレーションの工夫を身近なものにたとえると</h3>
+  <div class="prose">
+    <dl class="analogy">
+      <dt>薄い板の積み重ね (マルチスライス法)</dt>
+      <dd>オルガノイドを薄くスライスしたガラス板の束とみなす。光は板を 1 枚通るたびに場所ごとに少し遅れ、板の間ではさざ波のように広がる。板を薄くするほど正確になるが、枚数が増えて時間がかかる。斜めに進む光は板の中を長く通るのに、この方法ではまっすぐ通ったときの遅れしか数えないので、大きく曲がった光ほど誤差が出る。</dd>
+      <dt>計算の窓を光と一緒に動かす (斜交座標)</dt>
+      <dd>走る人をカメラで撮るとき、カメラを固定すると画面から出てしまうが、横に並んで走りながら撮れば画面の中央に収まる。斜めに進む光も、計算の窓を一緒に動かせば、狭い窓のまま最後まで追いかけられる (図 0-3c)。</dd>
+      <dt>計算領域の端の吸収層</dt>
+      <dd>計算の窓の端は、反対側の端とつながっている。何もしないと、端から出た光が反対側から戻ってくる。プールの壁際に置く消波装置のように、端に近づいた散乱光だけを少しずつ弱めて消す。照明の光そのものは弱めない。</dd>
+      <dt>カメラのノイズ</dt>
+      <dd>光は粒の集まりなので、同じ明るさでも 1 回ごとに届く粒の数がばらつく。雨粒をバケツで受けると、同じ雨でも毎回少し量が違うのと同じである。シミュレーションでは、このばらつきと、カメラの電気的な雑音を加えている。</dd>
+      <dt>非負制約と TV 正則化</dt>
+      <dd>測れなかった情報を、常識で補う工夫である。非負制約は「細胞の中に水より屈折率の低いものはない」という常識、TV 正則化は「同じ核の中ならだいたい一様」という常識にあたる。常識に合わないザラザラした答えを避けることで、欠けた情報によるぼやけや雑音を抑える。</dd>
+      <dt>勾配チェックポイント</dt>
+      <dd>長い山道を歩いて、帰りに来た道を逆にたどる必要があるとする。全部の場所を写真に撮るとメモリがいっぱいになるので、要所だけ写真を撮っておき、帰り道では必要な区間だけをもう一度歩き直す。歩く距離は少し増えるが、写真の枚数は大幅に減る (9.3 節)。</dd>
+      <dt>逆問題の犯罪</dt>
+      <dd>自分で作った問題を、作ったときと同じ考え方で解くと、解き方のくせが打ち消し合って、実力以上の点が出てしまう。データを作る計算と、解く計算に同じ方法を使っている今の Step 4b は、この状態にある。本番の実験に近づけるには、データを別の方法で作って解き直す必要がある (9.5 節)。</dd>
+    </dl>
+  </div>
+
+  <h3>焦点位置：ピントを合わせている深さ</h3>
+  <div class="prose">
+    <p>顕微鏡は、試料の中のある 1 枚の面にピントを合わせている。この面を焦点面、その深さを焦点位置と呼ぶ。焦点面上の点から出た光は、レンズを通ってカメラ上の 1 点に集まり、鋭く写る (図 0-7a の A)。焦点面から外れた点の光は、カメラの手前や奥で集まるので、カメラ上ではぼけて広がる (図 0-7a の B)。</p>
+    <p>普通の顕微鏡では、ぼけた像から細部を取り戻せない。ホログラムは明るさだけでなく位相も記録するので、計算でピントを合わせ直せる。均一な水の中で光がどう広がるかは正確に計算できるので、焦点面の場から、別の深さの場を求められる。このため ODT では、ピントを 1 か所に合わせたまま、厚い試料全体の情報を取り込める。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 650" role="img" aria-label="焦点位置の模式図。(a) 焦点面上の点 A の光はカメラ上の 1 点に集まり、焦点から外れた点 B の光はカメラ上でぼけて広がる。(b) 焦点から離れた点 C の光は、カメラから見ると焦点面上の広い範囲から来たように見え、その一部がカメラの視野からはみ出して記録されない。">
+        <defs>
+          <marker id="f07-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+          <marker id="f07-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-beam" d="M0,1 L9,5 L0,9 z"/></marker>
+        </defs>
+
+        <!-- (a) 結像：焦点面上の点と、焦点から外れた点 -->
+        <text x="20" y="24">(a) カメラに鋭く写るのは焦点面だけ</text>
+        <line class="s-line" x1="40" y1="120" x2="100" y2="120" marker-end="url(#f07-a)"/>
+        <line class="s-line" x1="40" y1="150" x2="100" y2="150" marker-end="url(#f07-a)"/>
+        <line class="s-line" x1="40" y1="180" x2="100" y2="180" marker-end="url(#f07-a)"/>
+        <text x="70" y="106" text-anchor="middle" class="t-small t-muted">照明</text>
+        <circle class="organoid-soft" cx="170" cy="150" r="50"/>
+        <text x="170" y="222" text-anchor="middle" class="t-small t-muted">試料</text>
+        <line class="s-focal" x1="170" y1="70" x2="170" y2="236"/>
+        <text x="170" y="62" text-anchor="middle" class="t-sim">焦点面 z = 0</text>
+        <line class="s-thin" x1="40" y1="150" x2="900" y2="150" stroke-dasharray="2 4"/>
+
+        <!-- A：焦点面上の点。物体側は平行光、カメラ上の 1 点に集まる -->
+        <polyline class="s-beam" points="170,135 280,110 610,155 830,180"/>
+        <polyline class="s-beam" points="170,135 280,150 610,195 830,180"/>
+        <polyline class="s-beam" points="170,135 280,190 610,235 830,180"/>
+        <circle cx="170" cy="135" r="4" class="f-beam"/>
+        <text x="160" y="131" text-anchor="end">A</text>
+
+        <!-- B：焦点から 20 だけ外れた点。カメラの後ろで集まるので、カメラ上では広がる -->
+        <polyline class="s-defocus" points="190,150 280,110 610,83.3 830,132.2"/>
+        <polyline class="s-defocus" points="190,150 280,190 610,216.7 830,167.8"/>
+        <circle cx="190" cy="150" r="4" fill="currentColor" style="fill: var(--sample)"/>
+        <text x="197" y="145" class="t-warn">B</text>
+
+        <ellipse class="lens" cx="280" cy="150" rx="8" ry="70"/>
+        <text x="280" y="72" text-anchor="middle">対物レンズ</text>
+        <ellipse class="lens" cx="610" cy="150" rx="8" ry="90"/>
+        <text x="610" y="52" text-anchor="middle">結像レンズ</text>
+        <rect class="optic" x="830" y="60" width="8" height="180"/>
+        <text x="834" y="52" text-anchor="middle">カメラ</text>
+        <line class="s-lost" x1="834" y1="132.2" x2="834" y2="167.8"/>
+        <circle cx="834" cy="180" r="4.5" class="f-beam"/>
+        <text x="848" y="184">A′ 鋭い点</text>
+        <text x="848" y="146" class="t-warn">B′ ぼけて広がる</text>
+
+        <!-- (b) 焦点から離れた点の光は、焦点面上で広がって見える -->
+        <text x="20" y="292">(b) 焦点から離れた点の光は、焦点面の上で広がって見える</text>
+        <circle class="organoid-soft" cx="300" cy="490" r="90"/>
+        <path class="s-thin" d="M198,373 H190 V607 H198"/>
+        <text x="182" y="486" text-anchor="end">カメラの視野</text>
+        <text x="182" y="502" text-anchor="end" class="t-small t-muted">(直径の 1.3 倍)</text>
+        <line class="s-focal" x1="300" y1="310" x2="300" y2="615"/>
+        <!-- 焦点面上の見かけの広がり：視野内 (緑) と視野外 (赤) -->
+        <line class="s-hit" x1="300" y1="373" x2="300" y2="562"/>
+        <line class="s-lost" x1="300" y1="318" x2="300" y2="373"/>
+        <text x="292" y="324" text-anchor="end" class="t-warn">視野の外に出た光は</text>
+        <text x="292" y="340" text-anchor="end" class="t-warn">記録されない</text>
+        <!-- C から対物レンズへ向かう光 (実線) と、カメラから見た見かけの出どころ (破線) -->
+        <line class="s-virtual" x1="360" y1="440" x2="300" y2="318"/>
+        <line class="s-virtual" x1="360" y1="440" x2="300" y2="379"/>
+        <line class="s-virtual" x1="360" y1="440" x2="300" y2="501"/>
+        <line class="s-virtual" x1="360" y1="440" x2="300" y2="562"/>
+        <line class="s-beam" x1="360" y1="440" x2="410" y2="338.4" marker-end="url(#f07-b)"/>
+        <line class="s-beam" x1="360" y1="440" x2="410" y2="389.2" marker-end="url(#f07-b)"/>
+        <line class="s-beam" x1="360" y1="440" x2="410" y2="490.8" marker-end="url(#f07-b)"/>
+        <line class="s-beam" x1="360" y1="440" x2="410" y2="541.6" marker-end="url(#f07-b)"/>
+        <circle cx="360" cy="440" r="4.5" fill="currentColor"/>
+        <text x="370" y="436">C</text>
+        <!-- δ の寸法 -->
+        <line class="s-dash" x1="360" y1="446" x2="360" y2="618"/>
+        <path class="s-thin" d="M300,612 H360" marker-end="url(#f07-a)"/>
+        <text x="330" y="634" text-anchor="middle" class="t-it">δ</text>
+        <text x="292" y="634" text-anchor="end" class="t-sim">焦点面 z = 0</text>
+
+        <text x="470" y="360">実線：C から対物レンズへ向かう光</text>
+        <text x="470" y="380">破線：カメラから見た、光の見かけの出どころ</text>
+        <text x="470" y="424">焦点から δ 離れた点の光は、焦点面の上で</text>
+        <text x="470" y="442">幅 2δ tanθ に広がって見える。</text>
+        <text x="470" y="460" class="t-small t-muted">検出 NA 1.2、水中では tanθ ≈ 2 なので、幅は約 4δ</text>
+        <text x="470" y="504">広がりが視野からはみ出すと、その向きの光は失われる。</text>
+        <text x="470" y="522">焦点から離れた面ほど、細部の情報が欠けやすい。</text>
+      </svg>
+    </div>
+    <figcaption><b>図 0-7　焦点位置の意味。</b>縮尺は模式的。(a) 焦点面上の点 A の光は、対物レンズのあと平行になり、結像レンズでカメラ上の 1 点に集まる。焦点面より対物レンズ側にある点 B の光は、カメラの後ろで集まるので、カメラ上ではぼけて広がる。ホログラムは位相も記録するので、このぼけは計算で戻せる。(b) 焦点から δ 離れた点 C の光を焦点面までさかのぼると、幅 2δ tanθ の範囲から来たように見える。広がりのうちカメラの視野を出た分 (赤) は記録されず、計算でも戻せない。</figcaption>
+  </figure>
+  <div class="prose">
+    <p>ただし、ピントを合わせ直せるのは、カメラに届いた光の分だけである。焦点から離れた点の光は、焦点面の上で大きく広がって見える (図 0-7b)。検出 NA 1.2 では、焦点から δ 離れた点の光は幅およそ 4δ に広がる。この広がりがカメラの視野からはみ出すと、その向きの光は記録されず、細部の情報が欠ける。また、ぼけて広がった像はほかの構造の像と重なり、位相の模様が複雑になるので、位相の数え直し (図 0-3a) にも失敗しやすくなる。</p>
+    <p>このシミュレーションでは、焦点位置を試料の中心 z = 0 に置いている。中心に置けば、焦点から最も遠い面までの距離が半径 R で済み、上半分と下半分が同じ条件になる。計算では、BPM で試料の後ろ (z_end) まで光を進めたあと、均一な水の中を z = 0 まで逆向きに戻す (図 2)。実際の光は戻らないが、試料の後ろは均一な水なので、こうして求めた場は、z = 0 にピントを合わせた顕微鏡がカメラに写す場と一致する。</p>
+    <p>結果の説明で「焦点から離れた面」と書いたのは、z = 0 から上下に離れた面のことである。直径 100 µm の計算では、カメラの視野の半幅は 65 µm である。試料の中心軸上の点でも、焦点から約 32 µm より離れると、最も斜めの光が視野からはみ出す。軸から横にずれた点では、はみ出し始める距離がさらに短い。光をすべて記録できる範囲は、z = 0 で幅が最大、上下に細くなる菱形になる。図 13 で、再構成した試料が |z| &lt; 30 µm ほどの菱形に縮んだことと、形も大きさもよく合う。これまで主な原因は多重散乱と考えてきたが、視野の不足も効いている可能性が高い。どちらが大きいかは、カメラの視野を広げた計算で切り分ける予定である。</p>
+  </div>
+
+  <h3>ここまでの結果を感覚的に読む</h3>
+  <div class="prose">
+    <ul>
+      <li><b>薄い板の積み重ねの計算は、細胞程度なら十分正確。</b>細胞 1 個ほどの大きさでは、厳密な答えとの差は 2% 以下だった。ただし大きさに比例して誤差が増え、直径 100 µm で 8% ほどになった (Step 1)。</li>
+      <li><b>仮想のカメラは、雑音があっても遅れをよく読み取れる。</b>読み取った遅れの誤差は、平均で波の 1% 以下だった (Step 3)。</li>
+      <li><b>標準的な再構成法は、直径 100 µm のオルガノイドでは破綻する。</b>屈折率の差が 6 割ほど失われ、奥の層の像が崩れた。測れないピースを常識で埋めても、奥の層は戻らなかった。原因は、光が何度も曲がることにある (Step 4a)。</li>
+      <li><b>多重散乱をそのまま計算に入れた再構成は、直径 50 µm で標準的な方法を上回った。</b>誤差は 3 分の 1 になり、横の断面は正解とほぼ同じになった。ただし縦方向の端のにじみは残る。また、データを作る計算と解く計算が同じなので、結果は楽観的である (Step 4b)。</li>
+    </ul>
+  </div>
+
+  <h3>大きなオルガノイドに向けて</h3>
+  <div class="prose">
+    <p>直径 500 µm になると、光の遅れは 25 周期を超え、多重散乱もさらに強くなる。計算の量も、細部まで同じ細かさで扱うと、今の計算機のメモリの何十倍にもなる。</p>
+    <p>そこで、波長の長い光を使って散乱を減らし、少し粗い細かさで全体をとらえる方向を検討する。顕微鏡で言えば、高倍率で一部を細かく見るより、倍率を下げて全体の立体構造をとらえる考え方である。見える細かさ、届く深さ、計算の量の釣り合いをシミュレーションで調べて、実機の設計につなげる。</p>
+  </div>
+</section>
+
+<!-- ================================================================ 1 -->
+<section id="s1">
+  <h2>1. 問題設定と全体の流れ</h2>
+  <div class="prose">
+    <p>対象は直径 100 µm から 500 µm 程度のオルガノイドである。培地 (屈折率 \(n_m \approx 1.337\)) 中に置かれた細胞の集合体で、細胞質・核・核小体・脂肪滴などが屈折率 1.35〜1.46 程度の分布を作る。</p>
+    <p>想定する計測は透過型 ODT である。マッハツェンダー干渉計の一方の腕に顕微鏡を組み込み、照明角度を変えながら、試料を透過した光をオフアクシス・ホログラムとして記録する (図 1)<span class="cite">[<a href="#ref-2">2</a>, <a href="#ref-5">5</a>]</span>。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1040 290" role="img" aria-label="マッハツェンダー干渉計に顕微鏡を組み込んだ透過型 ODT の全体構成">
+        <defs><marker id="f1-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker></defs>
+        <rect class="medium" x="440" y="46" width="80" height="48"/>
+        <polyline class="s-beam" points="116,240 176,240 176,70 960,70"/>
+        <polyline class="s-beam s-ref" points="176,240 900,240 900,70 960,62"/>
+        <polygon class="f-beam" points="135,236 144,240 135,244"/>
+        <polygon class="f-beam" points="172,160 176,151 180,160"/>
+        <polygon class="f-beam" points="236,66 245,70 236,74"/>
+        <polygon class="f-beam" points="616,66 625,70 616,74"/>
+        <polygon class="f-beam" points="336,236 345,240 336,244"/>
+        <polygon class="f-beam" points="896,166 900,157 904,166"/>
+        <rect class="optic" x="20" y="222" width="96" height="36" rx="3"/>
+        <text x="68" y="237" text-anchor="middle">レーザー</text>
+        <text x="68" y="252" text-anchor="middle" class="t-mono t-small t-muted">532 nm</text>
+        <rect class="optic" x="165" y="229" width="22" height="22"/>
+        <line class="s-line" x1="165" y1="251" x2="187" y2="229"/>
+        <text x="176" y="275" text-anchor="middle" class="t-muted">BS1</text>
+        <line class="mirror" x1="164" y1="82" x2="188" y2="58"/>
+        <path class="s-thin" d="M151.6,61.1 A26,26 0 0 1 167.1,45.6" marker-start="url(#f1-a)" marker-end="url(#f1-a)"/>
+        <text x="176" y="28" text-anchor="middle">ガルバノ（2 軸）</text>
+        <text x="236" y="60" text-anchor="middle" class="t-small t-muted">物体光</text>
+        <ellipse class="lens" cx="300" cy="70" rx="6" ry="28"/>
+        <text x="300" y="28" text-anchor="middle">L1</text>
+        <polygon class="optic" points="400,40 440,56 440,84 400,100"/>
+        <text x="420" y="28" text-anchor="middle">集光対物</text>
+        <circle class="organoid" cx="480" cy="70" r="18"/>
+        <circle class="cell" cx="473" cy="63" r="4.5"/><circle class="cell" cx="487" cy="63" r="4.5"/>
+        <circle class="cell" cx="469" cy="74" r="4.5"/><circle class="cell" cx="480" cy="78" r="4.5"/>
+        <circle class="cell" cx="491" cy="74" r="4.5"/>
+        <text x="480" y="28" text-anchor="middle">試料</text>
+        <polygon class="optic" points="520,56 560,40 560,100 520,84"/>
+        <text x="540" y="28" text-anchor="middle">結像対物</text>
+        <ellipse class="lens" cx="680" cy="70" rx="6" ry="28"/>
+        <text x="680" y="28" text-anchor="middle">L2</text>
+        <rect class="optic" x="889" y="59" width="22" height="22"/>
+        <line class="s-line" x1="889" y1="81" x2="911" y2="59"/>
+        <text x="900" y="28" text-anchor="middle">BS2</text>
+        <rect class="optic" x="962" y="44" width="54" height="52" rx="3"/>
+        <line class="mirror" x1="962" y1="50" x2="962" y2="90"/>
+        <text x="989" y="28" text-anchor="middle">カメラ</text>
+        <text x="220" y="230" class="t-small t-muted">参照光</text>
+        <rect class="optic" x="480" y="226" width="120" height="28" rx="3"/>
+        <text x="540" y="245" text-anchor="middle">光路長の調整</text>
+        <line class="mirror" x1="888" y1="252" x2="912" y2="228"/>
+        <text x="900" y="275" text-anchor="middle" class="t-muted">M</text>
+        <text x="914" y="168" class="t-small t-muted">参照光を少し傾けて</text>
+        <text x="914" y="183" class="t-small t-muted">カメラ上で重ねる</text>
+        <path class="s-thin" d="M152,106 V114 H444 V106"/>
+        <path class="s-thin" d="M448,106 V114 H512 V106"/>
+        <path class="s-thin" d="M516,106 V114 H1016 V106"/>
+        <text x="298" y="134" text-anchor="middle">照明系：入射角を走査</text>
+        <text x="298" y="151" text-anchor="middle" class="t-small t-sim">平面波の角度で表す（7 節）</text>
+        <text x="480" y="134" text-anchor="middle">試料</text>
+        <text x="480" y="151" text-anchor="middle" class="t-small t-sim">BPM（4 節）</text>
+        <text x="700" y="134" text-anchor="middle">検出系：結像と干渉</text>
+        <text x="700" y="151" text-anchor="middle" class="t-small t-sim">瞳フィルタ・ホログラム（3・7 節）</text>
+      </svg>
+    </div>
+    <figcaption><b>図 1　想定する計測系。</b>上の腕が物体光、下の腕が参照光 (破線)。ガルバノミラーで試料への入射角を変え、透過光を結像して参照光と干渉させる。青い文字は、本書でそれぞれをモデル化している節。</figcaption>
+  </figure>
+  <div class="prose">
+    <p>シミュレーションでは、この流れを次のように計算する。BPM の精度は、球に対するスカラー Mie 級数の厳密解で検証する。各 Step のつながりは図 0-5 のフロー図にまとめた。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>段階</th><th>物理過程</th><th>計算モデル</th><th>コード</th></tr></thead>
+    <tbody>
+      <tr><td>試料</td><td>屈折率分布</td><td>細胞を並べた屈折率ファントム</td><td><code>odt/organoid.py</code></td></tr>
+      <tr><td>試料内の伝搬</td><td>多重散乱を含む透過</td><td>マルチスライス BPM</td><td><code>odt/bpm.py</code></td></tr>
+      <tr><td>結像と検出</td><td>帯域制限、干渉、雑音</td><td>角スペクトル法、オフアクシス・ホログラフィ</td><td><code>odt/holography.py</code></td></tr>
+      <tr><td>再構成 I</td><td>単一散乱の逆問題</td><td>フーリエ回折定理 (Born / Rytov)</td><td><code>odt/recon.py</code></td></tr>
+      <tr><td>再構成 II</td><td>多重散乱の逆問題</td><td>BPM を順モデルとする最適化</td><td><code>odt/inverse.py</code></td></tr>
+      <tr><td>検証</td><td>球による散乱</td><td>スカラー Mie 級数</td><td><code>odt/mie_scalar.py</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================ 2 -->
+<section id="s2">
+  <h2>2. 波動方程式とスカラー近似</h2>
+  <div class="prose">
+    <p>時間依存を \(e^{-i\omega t}\) とする。単色光の電場の 1 成分 \(u(\mathbf r)\) がスカラー Helmholtz 方程式に従うと仮定する。</p>
+    \[ \nabla^2 u(\mathbf r) + k_0^2\, n(\mathbf r)^2\, u(\mathbf r) = 0, \qquad k_0 = \frac{2\pi}{\lambda} \]
+    <p>\(\lambda\) は真空中の波長、媒質中の波数は \(k = k_0 n_m\) である。スカラー近似は偏光の混ざり合いを無視する近似で、屈折率差が小さく、屈折率が波長の尺度でゆっくり変わる生体試料では、屈折率の再構成にはおおむね十分とされる。高 NA では偏光による差が現れるので、これは本シミュレーションの限界の一つである (12 節)。</p>
+    <p>散乱ポテンシャルを \(f(\mathbf r) = k_0^2 \left( n(\mathbf r)^2 - n_m^2 \right)\) と定義すると、Helmholtz 方程式は次のように書ける。屈折率差 \(\Delta n = n - n_m\) が小さければ \(f \approx 2 k_0^2 n_m \Delta n\) である。</p>
+    \[ \left( \nabla^2 + k^2 \right) u = -f\, u \]
+  </div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section id="s3">
+  <h2>3. 均一媒質中の伝搬：角スペクトル法</h2>
+  <div class="prose">
+    <p>均一媒質中では、\(z\) 一定の面上の場の 2 次元フーリエ変換が、平面波ごとに独立に伝搬する。</p>
+    \[ \hat u(\mathbf q; z) = \iint u(x, y, z)\, e^{-i (q_x x + q_y y)}\, dx\, dy, \qquad
+       \hat u(\mathbf q; z + \Delta z) = \hat u(\mathbf q; z)\, e^{i k_z(\mathbf q) \Delta z}, \qquad
+       k_z(\mathbf q) = \sqrt{k^2 - |\mathbf q|^2} \]
+    <p>\(|\mathbf q| \gt k\) の成分はエバネッセント波である。計算の安定のため捨てる。逆向きの伝搬で指数関数的に増幅するのを防ぐ意味もある。</p>
+    <p>数値誤差を減らすため、場は基準波 \(e^{ikz}\) を除いた包絡線 \(U = u\, e^{-ikz}\) で扱う。包絡線の伝搬カーネルと、検出側の瞳関数は次のとおりである。</p>
+    \[ H(\mathbf q; \Delta z) = \exp\!\left[ i \left( k_z(\mathbf q) - k \right) \Delta z \right], \qquad
+       P(\mathbf q) = \mathbf{1}\!\left[ |\mathbf q| \le k_0 \mathrm{NA} \right] \]
+    <p>離散化では、横方向を間隔 \(\Delta x\)、\(N \times N\) 点の周期格子とし、FFT で計算する。周波数の刻みは \(\Delta q = 2\pi / (N \Delta x)\) である。</p>
+    <p class="code-ref">コード: <code>odt/bpm.py</code> の <code>propagation_kernel</code>、<code>propagate</code>、<code>pupil_filter</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 4 -->
+<section id="s4">
+  <h2>4. マルチスライス BPM</h2>
+  <h3>4.1 導出</h3>
+  <div class="prose">
+    <p>Helmholtz 方程式を \(z\) について 1 階の形に分け、前方へ進む波だけを残すと、形式的に次の式になる。</p>
+    \[ \frac{\partial u}{\partial z} = i \sqrt{ \nabla_\perp^2 + k^2 + f(\mathbf r) }\; u \]
+    <p>平方根の中を \(A = \nabla_\perp^2 + k^2\) と \(B = f\) に分け、\(B\) について 1 次まで展開し、\(B\) の項だけ \(\sqrt{A} \approx k\) (近軸) と置く。</p>
+    \[ \sqrt{A + B} \approx \sqrt{A} + \frac{B}{2k} \approx \sqrt{A} + k_0 \Delta n \]
+    <p>第 1 項は均一媒質中の伝搬、第 2 項は屈折率差による位相の進みである。この 2 つの作用を交互に掛けるのがマルチスライス BPM である<span class="cite">[<a href="#ref-6">6</a>]</span>。ODT の順モデルとしても使われている<span class="cite">[<a href="#ref-3">3</a>]</span>。試料を厚さ \(\Delta z\) のスライスに分け、Strang 分割で 1 ステップを計算する (図 2)。</p>
+    \[ U(z + \Delta z) = H\!\left( \tfrac{\Delta z}{2} \right)\, Q_j\, H\!\left( \tfrac{\Delta z}{2} \right) U(z), \qquad
+       Q_j(x, y) = \exp\!\left[ i k_0\, \Delta n(x, y, z_j)\, \Delta z \right] \]
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 370" role="img" aria-label="BPM の計算領域の模式図">
+        <defs>
+          <marker id="f3-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+          <marker id="f3-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-beam" d="M0,1 L9,5 L0,9 z"/></marker>
+        </defs>
+        <line class="s-beam s-wave" x1="80" y1="60" x2="139" y2="280"/>
+        <line class="s-beam s-wave" x1="110" y1="60" x2="169" y2="280"/>
+        <line class="s-beam s-wave" x1="140" y1="60" x2="199" y2="280"/>
+        <line class="s-beam s-wave" x1="170" y1="60" x2="229" y2="280"/>
+        <line class="s-beam s-wave" x1="200" y1="60" x2="259" y2="280"/>
+        <line class="s-beam" x1="150" y1="200" x2="232" y2="178" marker-end="url(#f3-b)"/>
+        <text x="170" y="40" text-anchor="middle">入射平面波（角度 θ）</text>
+        <line class="s-slice" x1="342" y1="50" x2="342" y2="290"/><line class="s-slice" x1="354" y1="50" x2="354" y2="290"/>
+        <line class="s-slice" x1="366" y1="50" x2="366" y2="290"/><line class="s-slice" x1="378" y1="50" x2="378" y2="290"/>
+        <line class="s-slice" x1="390" y1="50" x2="390" y2="290"/><line class="s-slice" x1="402" y1="50" x2="402" y2="290"/>
+        <line class="s-slice" x1="414" y1="50" x2="414" y2="290"/><line class="s-slice" x1="426" y1="50" x2="426" y2="290"/>
+        <line class="s-slice" x1="438" y1="50" x2="438" y2="290"/><line class="s-slice" x1="462" y1="50" x2="462" y2="290"/>
+        <line class="s-slice" x1="474" y1="50" x2="474" y2="290"/><line class="s-slice" x1="486" y1="50" x2="486" y2="290"/>
+        <line class="s-slice" x1="498" y1="50" x2="498" y2="290"/>
+        <circle class="organoid-soft" cx="420" cy="170" r="60"/>
+        <text x="420" y="175" text-anchor="middle" class="t-mono">Δn</text>
+        <line class="s-sim" x1="450" y1="50" x2="450" y2="290"/>
+        <rect class="sim-box" x="330" y="50" width="180" height="240"/>
+        <text x="330" y="40" text-anchor="middle" class="t-mono t-small">z_start</text>
+        <text x="420" y="40" text-anchor="middle" class="t-sim">BPM の計算領域</text>
+        <text x="510" y="40" text-anchor="middle" class="t-mono t-small">z_end</text>
+        <path class="s-thin" d="M322,50 H315 V290 H322"/>
+        <text x="308" y="166" text-anchor="end">視野 L</text>
+        <text x="308" y="182" text-anchor="end" class="t-small t-muted">周期境界</text>
+        <path class="s-thin" d="M438,296 V302 H450 V296"/>
+        <text x="444" y="318" text-anchor="middle" class="t-mono t-small">Δz</text>
+        <text x="420" y="340" text-anchor="middle" class="t-small t-muted">各スライスで、位相 Q = exp(i k₀ Δn Δz) を掛けてから媒質中を Δz だけ伝搬する</text>
+        <line class="s-line" x1="512" y1="170" x2="574" y2="170" marker-end="url(#f3-a)"/>
+        <rect class="optic" x="578" y="140" width="140" height="60" rx="3"/>
+        <text x="648" y="166" text-anchor="middle">中心面へ戻す</text>
+        <text x="648" y="186" text-anchor="middle" class="t-mono t-small t-muted">H(−z_end)</text>
+        <line class="s-line" x1="718" y1="170" x2="754" y2="170" marker-end="url(#f3-a)"/>
+        <rect class="optic" x="758" y="140" width="120" height="60" rx="3"/>
+        <text x="818" y="166" text-anchor="middle">瞳フィルタ</text>
+        <text x="818" y="186" text-anchor="middle" class="t-mono t-small t-muted">|q| ≤ k₀NA</text>
+        <line class="s-line" x1="878" y1="170" x2="910" y2="170" marker-end="url(#f3-a)"/>
+        <text x="916" y="166" class="t-mono">U(x, y, 0)</text>
+        <text x="916" y="186" class="t-small t-muted">複素場</text>
+        <line class="s-thin" x1="60" y1="358" x2="980" y2="358" marker-end="url(#f3-a)"/>
+        <text x="980" y="350" text-anchor="end" class="t-small t-muted">z（光の進む向き）</text>
+      </svg>
+    </div>
+    <figcaption><b>図 2　マルチスライス BPM の計算。</b>縮尺は合わせていない模式図。試料を厚さ Δz のスライスに分け、位相スクリーンと均一媒質中の伝搬を交互に掛ける。計算の終わりに試料の中心面 z = 0 へ戻し、検出瞳をかける。青い縦線は 1 枚のスライス。</figcaption>
+  </figure>
+
+  <h3>4.2 誤差の要因</h3>
+  <div class="prose">
+    <ol>
+      <li><b>位相スクリーンの近軸近似。</b>位相の進みを \(k_0 \Delta n \Delta z\) としているが、\(z\) 軸と角度 \(\theta\) をなして進む成分が実際に受ける位相は \(k_0 \Delta n \Delta z / \cos\theta\) に近い。屈折率差の大きい境界で大きく曲げられた光ほど誤差が大きい。</li>
+      <li><b>後方散乱と多重反射の無視。</b>前方へ進む波だけを扱う。</li>
+      <li><b>分割誤差。</b>\(H\) と \(Q\) が可換でないことによる、\(\Delta z\) の 2 次の誤差。</li>
+    </ol>
+    <p>1 と 2 は、屈折率差と試料の大きさとともに増える。Step 1 の結果 (11 節) はこの傾向と一致する。</p>
+  </div>
+
+  <h3>4.3 斜交座標</h3>
+  <div class="prose">
+    <p>照明が傾いていると、光の束は \(z\) とともに横へずれる。直径 100 µm の試料に \(\sin\theta = 1.1/1.337\) (\(\theta \approx 55^\circ\)) の照明を当てると、試料の後ろ 56 µm で横に約 80 µm ずれ、計算領域の端の吸収層で消えてしまう (図 3a)。</p>
+    <p>そこで、照明の向き \((t_x, t_y) = (k_{x,\mathrm{in}}, k_{y,\mathrm{in}}) / k_{z,\mathrm{in}}\) に沿って傾いた座標 \(x' = x - t_x z,\ y' = y - t_y z\) で計算する (図 3b)。場を \(\tilde U(x', y', z) = U(x' + t_x z, y' + t_y z, z)\) とおくと、そのフーリエ変換は \(\hat U\, e^{i \mathbf q \cdot \mathbf t z}\) となるので、伝搬カーネルは次のように置き換わる。</p>
+    \[ \tilde H(\mathbf q; \Delta z) = \exp\!\left[ i \left( k_z(\mathbf q) - k + q_x t_x + q_y t_y \right) \Delta z \right] \]
+    <p>均一媒質中では単なる座標変換なので、この置き換えは厳密である。試料は斜交座標から見ると \(z\) とともに横へずれるので、各スライスの \(\Delta n\) を \((-t_x z, -t_y z)\) だけずらして掛ける。実装ではずらし量を格子 1 つ分の単位に丸めるので、位置の誤差は最大 \(\Delta x / 2\) である。最後に \(\tilde H(\mathbf q; -z_{\mathrm{end}})\) で \(z = 0\) まで戻すと \(x' = x\) となり、実験室座標の場が得られる。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 340" role="img" aria-label="実験室座標と斜交座標での BPM の比較。実験室座標では斜めの光の束が計算領域から出るが、斜交座標では中央にとどまる。">
+        <defs>
+          <clipPath id="f4-clip"><rect x="60" y="50" width="360" height="230"/></clipPath>
+          <marker id="f4-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+        </defs>
+        <text x="60" y="28" class="t-muted">(a) 実験室座標</text>
+        <text x="580" y="28" class="t-muted">(b) 斜交座標</text>
+        <!-- (a) -->
+        <g clip-path="url(#f4-clip)">
+          <rect class="absorb" x="60" y="50" width="360" height="22"/>
+          <rect class="absorb" x="60" y="258" width="360" height="22"/>
+          <polygon class="f-band" points="60,-14 420,274 420,394 60,106"/>
+          <line class="s-beam" x1="60" y1="46" x2="420" y2="334"/>
+        </g>
+        <circle class="organoid" cx="240" cy="190" r="45"/>
+        <rect class="sim-box" x="60" y="50" width="360" height="230"/>
+        <text x="425" y="66" class="t-small t-warn">吸収層</text>
+        <text x="425" y="276" class="t-small t-warn">吸収層</text>
+        <text x="240" y="306" text-anchor="middle" class="t-small">光の束が横へずれ、計算領域の端で消える</text>
+        <!-- (b) -->
+        <rect class="absorb" x="580" y="50" width="360" height="22"/>
+        <rect class="absorb" x="580" y="258" width="360" height="22"/>
+        <rect class="f-band" x="580" y="105" width="360" height="120"/>
+        <line class="s-beam" x1="580" y1="165" x2="940" y2="165"/>
+        <ellipse class="organoid" cx="760" cy="165" rx="45" ry="45" transform="translate(760 165) skewY(-38.66) translate(-760 -165)"/>
+        <rect class="sim-box" x="580" y="50" width="360" height="230"/>
+        <text x="760" y="306" text-anchor="middle" class="t-small">光の束は中央にとどまり、試料が斜めにずれて見える</text>
+        <!-- 軸 -->
+        <line class="s-thin" x1="60" y1="326" x2="140" y2="326" marker-end="url(#f4-a)"/>
+        <text x="146" y="330" class="t-small t-muted">z</text>
+        <line class="s-thin" x1="580" y1="326" x2="660" y2="326" marker-end="url(#f4-a)"/>
+        <text x="666" y="330" class="t-small t-muted">z</text>
+        <text x="486" y="170" text-anchor="middle" class="t-mono t-small">x′ = x − t z</text>
+        <line class="s-line" x1="450" y1="180" x2="520" y2="180" marker-end="url(#f4-a)"/>
+      </svg>
+    </div>
+    <figcaption><b>図 3　斜交座標による斜め照明の計算。</b>(a) 実験室座標では、斜めに進む光の束 (緑) が計算領域の端の吸収層 (赤) に入り、試料の一部の情報が失われる。(b) 照明の向きに沿って傾いた座標では光の束が中央にとどまり、代わりに試料が z とともに横へずれる。計算領域は試料のはみ出し R / cos θ だけ取ればよい。</figcaption>
+  </figure>
+
+  <h3>4.4 吸収層と複数照明の一括計算</h3>
+  <div class="prose">
+    <p>横方向は周期境界なので、大きな角度に散乱した光は反対側から回り込む。これを防ぐため、計算領域の端に吸収係数 \(a(x, y)\) の層を置く。入射平面波 \(U_{\mathrm{inc}}\) は解析的に分かるので、散乱場だけを減衰させる。</p>
+    \[ U \leftarrow U_{\mathrm{inc}} + e^{-a(x,y)\,\Delta z} \left( U - U_{\mathrm{inc}} \right) \]
+    <p>入射波そのものを減衰させないので、照明の端で回折が生じない。\(a\) は端から幅 \(w\) の範囲で 0 から最大値まで 2 乗で増やし、反射を抑える。</p>
+    <p>試料のスライスは照明によらないので、\(B\) 個の照明の場を \((B, N, N)\) の配列にまとめて伝搬させ、スライスの生成を 1 回で済ませる。</p>
+    <p class="code-ref">コード: <code>odt/bpm.py</code> の <code>bpm_forward</code>、<code>sheared_kernel</code>、<code>absorbing_profile</code>、<code>plane_waves</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 5 -->
+<section id="s5">
+  <h2>5. 検証用の厳密解：スカラー Mie 級数</h2>
+  <div class="prose">
+    <p>半径 \(a\)、屈折率 \(n_s\) の一様な球に平面波 \(e^{ikz}\) が入射する問題は、スカラー Helmholtz 方程式のもとで厳密に解ける。BPM と同じ方程式の厳密解なので、BPM の精度検証に使える。球の外の散乱場を外向き球面波で展開する。</p>
+    \[ u_s(r, \theta) = \sum_{l=0}^{\infty} i^l (2l + 1)\, A_l\, h_l^{(1)}(kr)\, P_l(\cos\theta) \]
+    <p>入射波は Rayleigh 展開 \(e^{ikz} = \sum_l i^l (2l+1) j_l(kr) P_l(\cos\theta)\)、球の内部の場は \(B_l\, j_l(k_1 r)\) (\(k_1 = k_0 n_s\)) とおく。\(r = a\) で \(u\) と \(\partial u / \partial r\) が連続という条件から、散乱係数が決まる。</p>
+    \[ A_l = \frac{ k_1 j_l'(k_1 a)\, j_l(ka) - k\, j_l'(ka)\, j_l(k_1 a) }
+                  { k\, h_l^{(1)\prime}(ka)\, j_l(k_1 a) - k_1 j_l'(k_1 a)\, h_l^{(1)}(ka) } \]
+    <p>級数は \(l_{\max} = x + 4.05\, x^{1/3} + 10\) (\(x = k_0 \max(n_s, n_m)\, a\)) で打ち切る<span class="cite">[<a href="#ref-7">7</a>]</span>。入射波の級数は遠方で収束が遅いので、入射波は解析式のまま足す。</p>
+    <p>比較では、球の後ろの面 \(z = a + 1\ \mu\mathrm{m}\) での全場を両方の方法で求め、同じ検出瞳 (NA 1.2) をかける。評価指標は次の 2 つである。</p>
+    <ul>
+      <li>場の相対誤差: \(\| U_{\mathrm{BPM}} - U_{\mathrm{Mie}} \| / \| U_{\mathrm{Mie}} - 1 \|\) (半径 \(1.5a\) 以内)。</li>
+      <li>重み付き位相誤差: \(|U_{\mathrm{Mie}}|^2\) を重みとした位相差の RMS (半径 \(0.9a\) 以内)。振幅がほぼ 0 の点では位相が定まらないので、重みでその影響を抑える。</li>
+    </ul>
+    <p class="code-ref">コード: <code>odt/mie_scalar.py</code>、<code>step1_bpm_vs_mie.py</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 6 -->
+<section id="s6">
+  <h2>6. オルガノイドの屈折率ファントム</h2>
+  <div class="prose">
+    <p>2 つの形を切り替えられる。球殻型 (cyst) は 1 層の細胞が中空の内腔を囲む形で、腸や腎臓のオルガノイドを想定する。球状型 (solid) は中まで細胞が詰まった形で、スフェロイドや腫瘍オルガノイドを想定する。</p>
+  </div>
+  <div class="prose">
+    <p><b>値の決め方。</b>ファントムを作った時点では、特定の文献やデータセットは参照していない。屈折率は、生細胞の屈折率を測った研究でよく報告される値の範囲から選んだ仮の値である。表の「根拠」の列には、値の考え方と、後から確認した裏付けの文献を示す。形状とゆらぎの値は文献によらず、見た目がそれらしくなるように決めた。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>要素</th><th>形状</th><th>屈折率 (仮の値)</th><th>根拠</th></tr></thead>
+    <tbody>
+      <tr><td>培地</td><td>—</td><td>1.337</td><td>水 (約 1.333) に塩類、糖、タンパク質が溶けた分だけ高いと仮定した。波長や温度でも変わる。出典は確認していない</td></tr>
+      <tr><td>内腔 (球殻型のみ)</td><td>内半径 R − 12 µm の球</td><td>1.338</td><td>分泌物を含む液体として、培地よりわずかに高くした。出典なし</td></tr>
+      <tr><td>細胞質</td><td>組織全体</td><td>1.365 に標準偏差 0.003 のゆらぎ</td><td>生細胞の屈折率は ODT で測られている<span class="cite">[<a href="#ref-2">2</a>, <a href="#ref-8">8</a>]</span>。細胞質はおおむね 1.36〜1.39 という範囲 (記憶に基づく、数値は文献で未確認) の下寄りの値を選んだ。ゆらぎの大きさと相関長 4 µm は出典なし</td></tr>
+      <tr><td>核</td><td>半径約 3.5 µm の楕円体、細胞ごとに 1 つ</td><td>1.358 ± 0.002</td><td>核 (核質) は細胞質より屈折率と密度が低いという報告に合わせ、細胞質より 0.007 低くした<span class="cite">[<a href="#ref-9">9</a>, <a href="#ref-10">10</a>]</span>。核のほうが高いとする古い見方もあり、議論が残る点である。差の大きさは仮定</td></tr>
+      <tr><td>核小体</td><td>半径 0.5〜0.9 µm の球、核ごとに 1〜2 個</td><td>1.380</td><td>核小体は核質と細胞質のどちらより密度が高いと報告されている<span class="cite">[<a href="#ref-10">10</a>, <a href="#ref-11">11</a>]</span>。大きさと個数は仮定</td></tr>
+      <tr><td>脂肪滴</td><td>半径 0.3〜1.0 µm の球、組織 1000 µm³ あたり平均 0.5 個</td><td>1.460</td><td>脂肪滴は ODT で周囲より屈折率が際立って高く見える<span class="cite">[<a href="#ref-12">12</a>]</span>。値は脂質そのものの屈折率 (1.46〜1.48 程度、記憶に基づく) の下限を使った。密度は仮定</td></tr>
+    </tbody>
+  </table></div>
+  <div class="prose">
+    <p><b>形の根拠。</b>球殻型は、腸や腎臓のオルガノイドに見られる、1 層の上皮が内腔を囲む構造を想定した。球状型は、スフェロイドや腫瘍オルガノイドのように中まで細胞が詰まった構造を想定した。細胞の間隔 10 µm と核の半径 3.5 µm は、上皮系の細胞の典型的な大きさとして選んだ。</p>
+    <p><b>入れていないもの。</b>細胞膜、細胞どうしの隙間、細胞の種類による違い、大きなスフェロイドの中心でよく見られる壊死部は入れていない。オルガノイドそのものの屈折率分布は、低コヒーレンスのホロトモグラフィで腸オルガノイドを測った例がある<span class="cite">[<a href="#ref-13">13</a>]</span>。500 µm 級の設計に進む前に、このような実測値でファントムの値を確かめる必要がある。</p>
+  </div>
+  <div class="prose">
+    <p><b>細胞の配置。</b>球殻型は、層の中央の球面にフィボナッチ格子で並べる。球状型は、最小間隔 \(0.8d\) (\(d = 10\ \mu\mathrm{m}\)) を守るランダム逐次配置を使い、数密度を \(1/d^3\) にする。立方格子に並べると核が \(z\) 方向に層状に集まり、投影像に格子模様が出るので使わない。</p>
+    <p><b>ゆらぎ。</b>細胞質の屈折率のゆらぎと外形の凹凸には、ランダムな向きの平面波 \(M\) 個の重ね合わせを使う。</p>
+    \[ g(\mathbf r) = \sqrt{\tfrac{2}{M}} \sum_{m=1}^{M} \cos\left( \mathbf k_m \cdot \mathbf r + \phi_m \right)
+       = \sqrt{\tfrac{2}{M}}\; \mathrm{Re} \sum_m e^{i k_{m,y} y}\, e^{i (k_{m,z} z + \phi_m)}\, e^{i k_{m,x} x} \]
+    <p>\(|\mathbf k_m|\) は相関長 \(\ell\) に対して \(2\pi/\ell\) の付近に取る。\(M\) が小さいと \(z\) 軸にほぼ垂直な成分が厚さ方向に足し合わさって縞が出るので、\(M = 128\) とした。右辺の因数分解により、1 面あたり複素行列の積 1 回で計算できる。</p>
+    <p><b>逐次生成。</b>屈折率は、\(z\) を与えるとその面だけを生成する。順計算に体積全体のメモリが要らないので、大きな試料にも使える。</p>
+    <p class="code-ref">コード: <code>odt/organoid.py</code>、<code>step2_phantom.py</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 7 -->
+<section id="s7">
+  <h2>7. 計測モデル：照明走査とオフアクシス・ホログラフィ</h2>
+  <h3>7.1 照明</h3>
+  <div class="prose">
+    <p>ガルバノミラーは試料面と共役な位置に置く。ミラーを振ると、集光対物の瞳面での集光点の位置 \(r\) が変わり、試料面では入射角 \(\theta\) になる (図 4a)。正弦条件により \(r = f_{\mathrm{obj}}\, n_m \sin\theta\) である。</p>
+    <p>照明は横波数 \(\mathbf k_{\mathrm{in},\perp} = k_0 \mathrm{NA}_{\mathrm{ill}}\, \rho\, (\cos\varphi, \sin\varphi)\) の平面波とする。中心 1 方向と、\(\rho = 1/3, 2/3, 1\) のリングに 8、16、24 方向を並べ、合計 49 方向とした (図 4b)。周期境界と矛盾しないよう、横波数は FFT 格子の周波数に丸める。0 次光が検出瞳を通るよう、\(\mathrm{NA}_{\mathrm{ill}} = 1.1 \lt \mathrm{NA}_{\mathrm{det}} = 1.2\) とした。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="照明系を横から見た図と、瞳面での照明方向の配置">
+        <defs><marker id="f2-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker></defs>
+        <text x="30" y="24" class="t-muted">(a) 照明系を横から見る</text>
+        <text x="690" y="24" class="t-muted">(b) 瞳面での照明方向</text>
+        <line class="s-dash" x1="40" y1="150" x2="600" y2="150"/>
+        <line class="s-dash" x1="350" y1="74" x2="350" y2="226"/>
+        <line class="s-dash" x1="510" y1="74" x2="510" y2="226"/>
+        <circle class="organoid" cx="510" cy="150" r="14"/>
+        <ellipse class="lens" cx="210" cy="150" rx="6" ry="72"/>
+        <ellipse class="lens" cx="430" cy="150" rx="7" ry="72"/>
+        <polyline class="s-beam" points="70,150 590,150"/>
+        <polyline class="s-beam s-faint" points="70,150 210,100 430,100 510,150 590,200"/>
+        <polyline class="s-beam s-faint" points="70,150 210,200 430,200 510,150 590,100"/>
+        <line class="mirror" x1="62" y1="128" x2="78" y2="172"/>
+        <path class="s-thin" d="M52,124 A30,30 0 0 1 88,124" marker-start="url(#f2-a)" marker-end="url(#f2-a)"/>
+        <circle class="f-beam" cx="350" cy="100" r="4.5"/><circle class="f-beam" cx="350" cy="150" r="4.5"/><circle class="f-beam" cx="350" cy="200" r="4.5"/>
+        <line class="s-thin" x1="363" y1="148" x2="363" y2="104" marker-end="url(#f2-a)"/>
+        <text x="369" y="131" class="t-it">r</text>
+        <path class="s-thin" d="M546,150 A36,36 0 0 1 540.5,169.1"/>
+        <text x="553" y="173" class="t-it">θ</text>
+        <text x="70" y="252" text-anchor="middle">ガルバノ</text>
+        <text x="70" y="268" text-anchor="middle" class="t-small t-muted">試料面と共役</text>
+        <text x="210" y="252" text-anchor="middle">L1</text>
+        <text x="350" y="252" text-anchor="middle">集光対物の瞳面</text>
+        <text x="350" y="268" text-anchor="middle" class="t-small t-muted">位置 r が角度 θ を決める</text>
+        <text x="430" y="252" text-anchor="middle">集光対物</text>
+        <text x="510" y="252" text-anchor="middle">試料面</text>
+        <text x="530" y="268" text-anchor="middle" class="t-small t-muted">全角度が同じ点を照らす</text>
+        <line class="s-thin" x1="690" y1="150" x2="950" y2="150" marker-end="url(#f2-a)"/>
+        <line class="s-thin" x1="820" y1="280" x2="820" y2="22" marker-end="url(#f2-a)"/>
+        <text x="954" y="154" class="t-mono">kx</text>
+        <text x="827" y="34" class="t-mono">ky</text>
+        <circle class="s-line" cx="820" cy="150" r="110"/>
+        <text x="904" y="64" class="t-small t-muted">照明 NA の円</text>
+        <g id="f2-dots"></g>
+        <text x="820" y="296" text-anchor="middle" class="t-small t-muted">照明方向の配置（49 方向）</text>
+      </svg>
+    </div>
+    <figcaption><b>図 4　照明角度の走査。</b>(a) ガルバノの角度が瞳面での集光点の位置に変わり、試料面では入射角になる。3 本の線は 3 つの照明角の中心光線。(b) 瞳面で見た照明方向の配置。点 1 つが 1 回の撮影に対応する。</figcaption>
+  </figure>
+
+  <h3>7.2 ホログラムとそのスペクトル</h3>
+  <div class="prose">
+    <p>試料面に換算したカメラ面で、物体光 \(U\) と参照光 \(R = e^{-i 2\pi \mathbf f_c \cdot \mathbf r}\) を重ねると、強度は次のようになる。</p>
+    \[ I = |U|^2 + |R|^2 + U R^* + U^* R \]
+    <p>\(f_N = \mathrm{NA}/\lambda\) とおくと、スペクトルは 3 つに分かれる (図 5)。直流成分 \(|U|^2 + |R|^2\) は原点を中心とする半径 \(2 f_N\) の円内に入る。物体光の成分 \(U R^*\) は \(+\mathbf f_c\) を中心とする半径 \(f_N\) の円内に、共役像 \(U^* R\) は \(-\mathbf f_c\) を中心とする同じ大きさの円内に入る。物体光の成分だけを周波数空間で切り出せば、直流成分と共役像を除ける<span class="cite">[<a href="#ref-5">5</a>]</span>。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1020 330" role="img" aria-label="オフアクシス・ホログラフィの処理">
+        <defs>
+          <marker id="f5-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+          <pattern id="f5-fringe" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect x="0" y="0" width="3.2" height="7" fill="currentColor" fill-opacity="0.45"/></pattern>
+        </defs>
+        <text x="170" y="30" text-anchor="middle">(a) ホログラム（カメラ像）</text>
+        <rect x="40" y="44" width="260" height="260" fill="url(#f5-fringe)" stroke="currentColor" stroke-width="1.4"/>
+        <circle class="organoid-soft" cx="170" cy="174" r="62"/>
+        <line class="s-line" x1="308" y1="174" x2="370" y2="174" marker-end="url(#f5-a)"/>
+        <text x="339" y="164" text-anchor="middle" class="t-mono t-small">2D FFT</text>
+        <text x="510" y="30" text-anchor="middle">(b) ホログラムのスペクトル</text>
+        <rect class="optic" x="380" y="44" width="260" height="260"/>
+        <line class="s-dash" x1="510" y1="174" x2="598" y2="86"/>
+        <circle class="dc" cx="510" cy="174" r="83"/>
+        <circle class="side" cx="598" cy="86" r="42"/>
+        <circle class="side-ghost" cx="422" cy="262" r="42"/>
+        <text x="510" y="200" text-anchor="middle" class="t-small t-muted">直流成分 半径 2f_N</text>
+        <text x="598" y="90" text-anchor="middle" class="t-small t-sim">U R*</text>
+        <text x="422" y="266" text-anchor="middle" class="t-small t-muted">U* R</text>
+        <text x="546" y="140" class="t-mono t-small t-muted">f_c</text>
+        <text x="636" y="322" text-anchor="end" class="t-small t-muted">外枠 = 標本化の上限 ±1/(2p)</text>
+        <line class="s-line" x1="648" y1="174" x2="730" y2="174" marker-end="url(#f5-a)"/>
+        <text x="689" y="150" text-anchor="middle" class="t-small">切り出して</text>
+        <text x="689" y="164" text-anchor="middle" class="t-small">中心へ移動</text>
+        <text x="870" y="30" text-anchor="middle">(c) 逆 FFT して複素場へ</text>
+        <rect class="optic" x="740" y="44" width="260" height="260"/>
+        <circle class="side" cx="870" cy="174" r="42"/>
+        <text x="870" y="178" text-anchor="middle" class="t-small t-sim">U</text>
+        <text x="870" y="250" text-anchor="middle" class="t-small t-muted">逆 FFT で U(x, y) の振幅と位相</text>
+      </svg>
+    </div>
+    <figcaption><b>図 5　オフアクシス・ホログラフィの処理。</b>(b) は標本化条件のちょうど限界で描いた。物体光の成分は直流成分に接し、外側は標本化の上限に接している。</figcaption>
+  </figure>
+
+  <h3>7.3 標本化条件</h3>
+  <div class="prose">
+    <p>物体光の成分が直流成分と重ならず、標本化の範囲 \(|f_x|, |f_y| \le 1/(2p)\) に収まる必要がある。\(p\) は試料面に換算した画素サイズである。キャリアを斜め 45° に取り \(\mathbf f_c = (c, c)\) とすると、重ならない条件は \(\sqrt 2\, c \ge 3 f_N\)、収まる条件は \(c + f_N \le 1/(2p)\) で、両立するには次が必要である。</p>
+    \[ \frac{1}{2p} \ge \left( \frac{3}{\sqrt 2} + 1 \right) f_N
+       \quad \Longleftrightarrow \quad
+       p \le \frac{\lambda}{6.24\, \mathrm{NA}} \]
+    <p>\(\lambda = 532\ \mathrm{nm}\)、NA 1.2 では \(p \le 71\ \mathrm{nm}\) で、画素 5.5 µm のカメラなら倍率 77 倍以上に相当する。シミュレーションでは余裕を見て \(p = \lambda / (6.5\, \mathrm{NA}) \approx 68\ \mathrm{nm}\) とし、\(c\) は条件を満たす範囲の中央に取った。</p>
+  </div>
+
+  <h3>7.4 雑音モデル</h3>
+  <div class="prose">
+    <ol>
+      <li><b>ショットノイズ。</b>強度を電子数に換算し、Poisson 分布から引く。\(|U|^2 + |R|^2 = 2\) のとき飽和電子数の 20% になるよう換算係数を選ぶ。</li>
+      <li><b>読み出しノイズ。</b>標準偏差 3 電子の正規分布を加える。</li>
+      <li><b>飽和と AD 変換。</b>飽和電子数 20000 で切り、12 bit に量子化する。</li>
+      <li><b>位相ドリフト。</b>撮影ごとに、一様乱数の一定位相を物体光に掛ける。</li>
+    </ol>
+  </div>
+
+  <h3>7.5 複素場の取り出しと正規化</h3>
+  <div class="prose">
+    <p>ホログラムの端 6 µm を余弦状に 0 へ落としてから 2 次元 FFT し、\(+\mathbf f_c\) を中心に物体光の成分を切り出して原点へ移し、半径 \(f_N\) の円で切って逆 FFT する。端を落とすのは、視野の端の不連続によるスペクトルの漏れを抑えるためである。</p>
+    <p>試料なしの背景 \(U_{\mathrm{bg}}\) も同じ手順で取り出し、比 \(u = U / U_{\mathrm{bg}}\) を作る。比をとることで、端の処理や光学系の共通の歪みが打ち消し合う。撮影ごとの位相ドリフトは、試料の外側の領域で比の平均位相が 0 になるよう補正する。</p>
+    <p class="code-ref">コード: <code>odt/holography.py</code>、<code>step3_measurement.py</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 8 -->
+<section id="s8">
+  <h2>8. 再構成 I：フーリエ回折定理</h2>
+  <h3>8.1 積分方程式とフーリエ回折定理</h3>
+  <div class="prose">
+    <p>\((\nabla^2 + k^2) u = -f u\) は、Green 関数 \(G(\mathbf r) = e^{ik|\mathbf r|} / (4\pi |\mathbf r|)\) を使って Lippmann–Schwinger 方程式に書ける。照明は \(u_{\mathrm{in}} = e^{i \mathbf k_{\mathrm{in}} \cdot \mathbf r}\) で、位相の原点は試料の中心面 \(z = 0\) に置く。</p>
+    \[ u(\mathbf r) = u_{\mathrm{in}}(\mathbf r) + \int G(\mathbf r - \mathbf r')\, f(\mathbf r')\, u(\mathbf r')\, d^3 r' \]
+    <p>積分の中の \(u\) を \(u_{\mathrm{in}}\) で置き換え (第 1 Born 近似)、Green 関数の Weyl 展開を代入する。</p>
+    \[ G(\mathbf r) = \frac{i}{8\pi^2} \iint \frac{1}{k_z(\mathbf q)}\, e^{i (\mathbf q \cdot \mathbf r_\perp + k_z |z|)}\, d^2 q \]
+    <p>試料より後ろの面で 2 次元フーリエ変換し、均一媒質の伝搬で \(z = 0\) まで戻すと、次の関係が得られる。</p>
+    \[ F\!\left( \mathbf q - \mathbf k_{\mathrm{in},\perp},\; k_z(\mathbf q) - k_{z,\mathrm{in}} \right) = -2i\, k_z(\mathbf q)\, \hat u_s(\mathbf q; 0) \]
+    <p>\(F(\mathbf K) = \int f(\mathbf r)\, e^{-i \mathbf K \cdot \mathbf r}\, d^3 r\) は散乱ポテンシャルの 3 次元フーリエ変換である。これがフーリエ回折定理である<span class="cite">[<a href="#ref-1">1</a>, <a href="#ref-14">14</a>]</span>。1 つの照明で、\(F\) のうち、半径 \(k\) で中心が \(-\mathbf k_{\mathrm{in}}\) の球面 (エワルド球) の一部が測れる。検出瞳 \(|\mathbf q| \le k_0 \mathrm{NA}_{\mathrm{det}}\) で切られるので、球面のうち帽子の形の部分になる (図 6)。</p>
+    <p>測定値は比 \(u / u_{\mathrm{in}}\) で与えられる。比 \(\varphi(x, y)\) の 2 次元フーリエ変換を \(\Phi(\mathbf p)\) とすると \(\hat u_s(\mathbf q) = \Phi(\mathbf q - \mathbf k_{\mathrm{in},\perp})\) なので、\(\mathbf p\) をそのまま \(\mathbf K_\perp\) として使える。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 760 340" role="img" aria-label="kx-kz 断面で見た、測定できる物体のスペクトルとミッシングコーン">
+        <defs><marker id="f6-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker></defs>
+        <line class="s-thin" x1="20" y1="180" x2="740" y2="180" marker-end="url(#f6-a)"/>
+        <line class="s-thin" x1="380" y1="330" x2="380" y2="26" marker-end="url(#f6-a)"/>
+        <text x="740" y="168" text-anchor="end" class="t-mono">Kx</text>
+        <text x="390" y="36" class="t-mono">Kz</text>
+        <g id="f6-arcs"></g>
+        <path class="s-cone" d="M328,74 L380,180 L432,74 M328,286 L380,180 L432,286"/>
+        <text x="322" y="60" text-anchor="end" class="t-small">ミッシングコーン</text>
+        <line class="s-thin" x1="39" y1="174" x2="39" y2="186"/>
+        <line class="s-thin" x1="721" y1="174" x2="721" y2="186"/>
+        <text x="39" y="202" text-anchor="middle" class="t-mono t-small t-muted">−2NA/λ</text>
+        <text x="721" y="202" text-anchor="middle" class="t-mono t-small t-muted">2NA/λ</text>
+        <line class="s-thin" x1="553" y1="288" x2="586" y2="306"/>
+        <text x="590" y="312" class="t-small t-sim">垂直入射 1 回分</text>
+      </svg>
+    </div>
+    <figcaption><b>図 6　測定できる物体のスペクトル。</b>Kx–Kz 断面で、線 1 本が照明角 1 つ分のエワルド球の帽子。青い線が垂直入射。x 方向に照明角を 13 段階変えた場合を、λ = 532 nm、NA = 1.2、n = 1.337 で描いた。どの帽子も原点を通るので、Kz 軸のまわりに測れない円錐 (ミッシングコーン) が残る。</figcaption>
+  </figure>
+
+  <h3>8.2 Born 近似と Rytov 近似</h3>
+  <div class="prose">
+    <ul>
+      <li><b>Born 近似:</b> \(u_s = u - u_{\mathrm{in}}\)、すなわち \(\varphi = u/u_{\mathrm{in}} - 1\)。</li>
+      <li><b>Rytov 近似:</b> \(u = u_{\mathrm{in}}\, e^{\psi}\) とおき \(\psi\) を 1 次まで取る。\(u_s = u_{\mathrm{in}} \ln(u / u_{\mathrm{in}})\)、すなわち \(\varphi = \ln|u/u_{\mathrm{in}}| + i \arg(u/u_{\mathrm{in}})\) で、位相のアンラップが必要である<span class="cite">[<a href="#ref-15">15</a>]</span>。</li>
+    </ul>
+    <p>Born 近似は、試料を通る間に受ける位相の遅れが小さいとき (\(k_0 \Delta n L \ll 1\)) に成り立つ。Rytov 近似は、試料が大きくても屈折率の変化がゆるやかなら成り立つので、細胞の観察で標準的に使われる<span class="cite">[<a href="#ref-2">2</a>, <a href="#ref-16">16</a>]</span>。どちらも単一散乱の近似で、多重散乱が強いと破綻する<span class="cite">[<a href="#ref-16">16</a>]</span>。直径 100 µm の球状型では位相の遅れが 30 rad を超えるので、Born 近似はまったく成り立たない。</p>
+  </div>
+
+  <h3>8.3 帯域、分解能、ミッシングコーン</h3>
+  <div class="prose">
+    <p>測定できる \(\mathbf K\) の範囲は、横方向が \(|\mathbf K_\perp| \le k_0 (\mathrm{NA}_{\mathrm{ill}} + \mathrm{NA}_{\mathrm{det}})\)、軸方向が \(|K_z| \le k (1 - \cos\theta_{\mathrm{det}})\) (\(\sin\theta_{\mathrm{det}} = \mathrm{NA}_{\mathrm{det}}/n_m\)) である。帯域の端に対応する周期を分解能の目安とすると、照明と検出の NA が等しいとき、横 \(\lambda / (2\mathrm{NA})\)、軸 \(\lambda / (n_m - \sqrt{n_m^2 - \mathrm{NA}^2})\) となる。</p>
+    <p>ミッシングコーンがあると、像が \(z\) 方向に伸び、試料全体として媒質より高い屈折率の分が \(z\) 方向へにじんで、屈折率が過小評価される<span class="cite">[<a href="#ref-17">17</a>]</span>。</p>
+  </div>
+
+  <h3>8.4 離散化</h3>
+  <div class="prose">
+    <p>横の帯域 \(k_0 (\mathrm{NA}_{\mathrm{ill}} + \mathrm{NA}_{\mathrm{det}})\) を表すには \(\Delta x \le \pi / [k_0 (\mathrm{NA}_{\mathrm{ill}} + \mathrm{NA}_{\mathrm{det}})]\) が必要で、\(\lambda = 532\ \mathrm{nm}\) では 0.116 µm 以下になる。Step 3 で取り出した場は約 0.2 µm 間隔なので、比をとる前にフーリエ補間で 2 倍細かくする。比の帯域は、\(U\) の帯域を照明の分だけずらした範囲に広がるためである。</p>
+    <p>各照明について \(\Phi(\mathbf p)\) の各点を \(\mathbf K = (\mathbf p,\; k_z(\mathbf p + \mathbf k_{\mathrm{in},\perp}) - k_{z,\mathrm{in}})\) に置く。横方向は格子にちょうど乗り、\(K_z\) だけを最近傍の格子点に丸める。同じ格子点に落ちた値は平均し、測定のない点は 0 とする。3 次元逆 FFT を体積要素で割ると \(f\) が得られ、屈折率に戻す。</p>
+    \[ n = \mathrm{Re} \sqrt{ n_m^2 + f / k_0^2 } \]
+  </div>
+
+  <h3>8.5 非負制約による補完</h3>
+  <div class="prose">
+    <p>測定されない \(\mathbf K\) を補うため、Gerchberg–Papoulis 型の反復を使う<span class="cite">[<a href="#ref-17">17</a>, <a href="#ref-18">18</a>]</span>。実空間では \(\mathrm{Re} f \leftarrow \max(\mathrm{Re} f, 0)\)、\(\mathrm{Im} f \leftarrow 0\) とする (\(n \ge n_m\) かつ吸収なしという事前知識)。\(K\) 空間では、測定された位置の値を測定値に戻す。この 2 つを交互に繰り返す。</p>
+    <p class="code-ref">コード: <code>odt/recon.py</code>、<code>step4_rytov.py</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 9 -->
+<section id="s9">
+  <h2>9. 再構成 II：BPM を順モデルとする反復再構成</h2>
+  <h3>9.1 定式化</h3>
+  <div class="prose">
+    <p>屈折率差の体積 \(\Delta n\) を未知数とし、BPM による予測が測定に合うように最適化する<span class="cite">[<a href="#ref-3">3</a>, <a href="#ref-4">4</a>]</span>。</p>
+    \[ \min_{\Delta n \ge 0}\;
+       \frac{1}{C} \sum_{m} \left\| W \odot \left( \mathcal A_m(\Delta n) - u_m \right) \right\|^2
+       + \lambda_{\mathrm{TV}}\, \mathrm{TV}\!\left( \Delta n / 0.03 \right) \]
+    <ul>
+      <li>\(u_m\): 照明 \(m\) で測った比 \(U / U_{\mathrm{bg}}\) (位相ドリフトを補正したもの)。</li>
+      <li>\(\mathcal A_m\): 斜交座標の BPM で \(z = 0\) の場を計算し、Step 3 と同じ帯域制限・端の処理・位相補正をかけて比にする演算。</li>
+      <li>\(W\): 視野の端を除く領域のマスク。\(C\) は \(\sum_m \| W \odot (u_m - 1) \|^2\) による規格化定数。</li>
+    </ul>
+    <p>予測側にも測定と同じ処理をかけることで、処理の違いによる系統誤差を避ける。</p>
+  </div>
+
+  <h3>9.2 勾配</h3>
+  <div class="prose">
+    <p>勾配は自動微分 (逆モード) で求める。これは随伴法と同じ計算である。スライス \(j\) の位相スクリーンを掛けた直後の順方向の場を \(U_j^+\)、損失を出力から逆にたどって得た随伴場を \(V_j = \partial L / \partial \overline{U_j^+}\) とすると、勾配は順方向の場と随伴場の積で決まる。</p>
+    \[ \frac{\partial L}{\partial \Delta n_j(x, y)} = -2\, k_0\, \Delta z\; \mathrm{Im}\!\left[ \overline{V_j(x, y)}\; U_j^+(x, y) \right] \]
+  </div>
+
+  <h3>9.3 勾配チェックポイント</h3>
+  <div class="prose">
+    <p>逆モードの自動微分では順計算の途中の場をすべて保存するので、ステップ数 \(N_s\) に比例したメモリが要る。直径 50 µm では \(N_s \approx 630\) で、途中の量を含めると数十 GB になる。そこで \(k\) ステップごとの場だけを保存し、逆伝搬のときにその区間を計算し直す (図 7)<span class="cite">[<a href="#ref-19">19</a>]</span>。1 場の大きさを \(S\)、1 ステップで保存される量を \(cS\) とすると、メモリは次の式で見積もれる。</p>
+    \[ M(k) = \frac{N_s}{k} S + c\, k\, S, \qquad k^* = \sqrt{N_s / c}, \qquad M(k^*) = 2\sqrt{c N_s}\, S \]
+    <p>\(N_s = 630\)、\(c \approx 6\) なら \(k^* \approx 10\) である。計算時間は順計算 1 回分だけ増える。吸収層で使う入射波は解析的に求まるので保存しない。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 190" role="img" aria-label="勾配チェックポイントの模式図。10 ステップごとに場を保存し、逆伝搬のときに 1 区間だけ計算し直す。">
+        <defs><marker id="f7-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker></defs>
+        <g id="f7-steps"></g>
+        <text x="40" y="40" class="t-small t-muted">BPM のステップ (z の向き)</text>
+        <line class="s-thin" x1="40" y1="128" x2="960" y2="128" marker-end="url(#f7-a)"/>
+        <text x="960" y="146" text-anchor="end" class="t-small t-muted">順計算：保存するのは青い印の場だけ</text>
+        <line class="s-thin" x1="960" y1="164" x2="40" y2="164" marker-end="url(#f7-a)"/>
+        <text x="40" y="182" class="t-small t-muted">逆伝搬：区間ごとに、直前の印から計算し直してから勾配を戻す</text>
+      </svg>
+    </div>
+    <figcaption><b>図 7　勾配チェックポイント。</b>四角 1 つが BPM の 1 ステップ。青い印のステップの場だけを保存する。逆伝搬では、薄い青で示した 1 区間だけを直前の印から計算し直して途中の量を作り、勾配を戻す。保存する量は区間の数と区間の長さの和に比例する。</figcaption>
+  </figure>
+
+  <h3>9.4 正則化と制約</h3>
+  <div class="prose">
+    <ul>
+      <li><b>全変動 (TV) 正則化:</b> \(\mathrm{TV}(v) = \mathrm{mean} \sqrt{ |\nabla v|^2 + \epsilon }\)。細胞や核のような区分的に一様な構造を好み、ミッシングコーンによる \(z\) 方向の伸びや雑音を抑える<span class="cite">[<a href="#ref-17">17</a>, <a href="#ref-20">20</a>]</span>。</li>
+      <li><b>非負制約:</b> 更新のたびに \(\Delta n \leftarrow \max(\Delta n, 0)\) とする (射影勾配法)。</li>
+      <li><b>最適化:</b> Adam<span class="cite">[<a href="#ref-21">21</a>]</span> を使い、毎回 2 照明を無作為に選んで更新する。</li>
+    </ul>
+  </div>
+
+  <h3>9.5 逆問題の犯罪</h3>
+  <div class="prose">
+    <p>現状では、データの生成 (Step 3) と再構成 (Step 4b) に同じ BPM を同じ格子で使っている。この状態は「逆問題の犯罪」と呼ばれ、モデル誤差が現れないので結果が楽観的になる。手法が動くことを確かめた後、データ生成の格子を細かくする、より厳密な解法 (収束型 Born 級数<span class="cite">[<a href="#ref-22">22</a>]</span>や FDTD) で生成する、ファントムの格子をずらす、といった方法で検証する必要がある。</p>
+    <p class="code-ref">コード: <code>odt/inverse.py</code>、<code>step4b_iterative.py</code></p>
+  </div>
+</section>
+
+<!-- ================================================================ 10 -->
+<section id="s10">
+  <h2>10. 計算規模</h2>
+  <div class="prose">
+    <p>再構成の体積を横 \(\Delta x = \lambda / (4\mathrm{NA})\)、軸 \(\Delta z = \lambda / [2 (n_m - \sqrt{n_m^2 - \mathrm{NA}^2})]\) で取り、試料の外側に 20% の余裕を見込んだ概算である。float32 で 1 ボクセル 4 バイトとした。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>対象</th><th>波長</th><th>NA</th><th>格子数</th><th>屈折率体積のメモリ</th></tr></thead>
+    <tbody>
+      <tr><td>直径 100 µm</td><td>532 nm</td><td>1.2</td><td>1083 × 1083 × 337</td><td>約 1.6 GB</td></tr>
+      <tr><td>直径 500 µm</td><td>532 nm</td><td>1.2</td><td>5405 × 5405 × 1685</td><td>約 197 GB</td></tr>
+      <tr><td>直径 500 µm</td><td>850 nm</td><td>0.8</td><td>2259 × 2259 × 375</td><td>約 7.6 GB</td></tr>
+    </tbody>
+  </table></div>
+  <div class="prose">
+    <ul>
+      <li>順計算は、スライスを逐次生成すれば 2 次元の場の数枚分のメモリで済む。</li>
+      <li>フーリエ回折定理による再構成では、K 空間の体積に加えて格子点ごとの測定回数を保持する。直径 100 µm で約 5 GB だった。</li>
+      <li>反復再構成では、体積に加えて勾配と Adam の内部状態 (体積の 3 倍) を保持する。500 µm では長波長化、低 NA 化、領域分割が必要になる。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ 11 -->
+<section id="s11">
+  <h2>11. これまでの数値結果</h2>
+  <p class="note">計算機は NVIDIA GeForce RTX 3060 (VRAM 12 GB)。λ = 532 nm、n_m = 1.337。</p>
+
+  <h3>Step 1：BPM の精度</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>球の半径</th><th>球の屈折率</th><th>場の相対誤差</th><th>重み付き位相誤差</th></tr></thead>
+    <tbody>
+      <tr><td>10 µm</td><td>1.36</td><td>1.9%</td><td>0.024 rad</td></tr>
+      <tr><td>25 µm</td><td>1.36</td><td>4.4%</td><td>0.041 rad</td></tr>
+      <tr><td>50 µm</td><td>1.36</td><td>7.7%</td><td>0.075 rad</td></tr>
+      <tr><td>10 µm</td><td>1.40</td><td>13.7%</td><td>0.163 rad</td></tr>
+    </tbody>
+  </table></div>
+  <div class="prose">
+    <p>細胞程度の屈折率差 (0.023) では、半径 10 µm まで誤差 2% 以下である。誤差は半径にほぼ比例して増え、500 µm 級では外挿で 30% を超える見込みである。誤差は球の縁と、縁で大きく曲げられた光が集まる中心部に集中する (図 8)。4.2 節の位相スクリーンの近軸近似による誤差と整合する。</p>
+  </div>
+  <figure>
+    <img src="../results/step1_detail_a50_n1.36.png" alt="半径 50 µm、屈折率 1.36 の球での BPM と Mie 解の比較">
+    <figcaption><b>図 8　BPM とスカラー Mie 解の比較 (半径 50 µm、屈折率 1.36)。</b>上段は振幅、下段は位相。右端は y = 0 の線上の比較で、位相の大枠は厳密解と重なる。誤差 (3 列目) は中心部に同心円状に集中する。</figcaption>
+  </figure>
+  <figure>
+    <img src="../results/step1_sweep.png" alt="球の半径と屈折率差を変えたときの BPM の誤差">
+    <figcaption><b>図 9　BPM の誤差の、球の半径と屈折率差への依存性。</b>半径 3、6、10 µm、屈折率 1.36〜1.45。屈折率差と半径が大きいほど誤差が増える。</figcaption>
+  </figure>
+
+  <h3>Step 2：ファントム</h3>
+  <figure>
+    <img src="../results/step2_phantom_both_r50.png" alt="球殻型と球状型のファントムの断面と投影位相">
+    <figcaption><b>図 10　オルガノイドのファントム (半径 50 µm)。</b>上段が球殻型、下段が球状型。左から z = 0 と z = 25 µm の断面、y = 0 の縦断面、投影位相。投影位相の最大は球殻型 24.3 rad、球状型 36.7 rad。この図は細胞配置を修正する前のもので、球状型では核が z 方向に層状に並んでいる。現在のコードはランダム配置で、<code>python step2_phantom.py</code> を再実行すると更新される。</figcaption>
+  </figure>
+
+  <h3>Step 3：計測シミュレーション</h3>
+  <div class="prose">
+    <p>球状型、直径 100 µm、49 方向。計算時間は 1 方向あたり 6.3 秒、GPU メモリの最大使用量は 3.4 GB だった。取り出した場の、雑音なしの理想値に対する重み付き位相誤差は平均 0.045 rad だった。照明 NA 1.1 の一部の方向では 0.1〜0.3 rad になったが、原因は評価の基準側で端の処理を揃えていなかったこと (修正済み) と、位相ドリフト補正に使う試料外の領域へ散乱光が届くことである。</p>
+  </div>
+  <figure>
+    <img src="../results/step3_measurement_solid_r50.png" alt="照明 3 方向でのホログラム、スペクトル、取り出した場">
+    <figcaption><b>図 11　計測シミュレーション (球状型、直径 100 µm)。</b>上から照明 NA 0、0.73、1.1。左からホログラムの拡大、そのスペクトル、比の振幅、位相、アンラップ後の位相、理想値との位相誤差。照明 NA 0.73 と 1.1 ではアンラップに失敗した段差が残る。</figcaption>
+  </figure>
+
+  <h3>Step 4a：フーリエ回折定理による再構成</h3>
+  <div class="prose">
+    <p>球状型、直径 100 µm。組織内 (正解の \(\Delta n \gt 0.01\)) で比較した。正解の平均屈折率は 1.3642 である。49 方向で測定によって埋まった K の格子点は、体積の 2.1% だった。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>方法</th><th>平均屈折率の偏り</th><th>RMSE</th><th>相関係数</th></tr></thead>
+    <tbody>
+      <tr><td>Born 近似</td><td>−0.027</td><td>0.028</td><td>0.000</td></tr>
+      <tr><td>Rytov 近似</td><td>−0.016</td><td>0.017</td><td>0.125</td></tr>
+      <tr><td>Rytov 近似 + 非負制約 50 回</td><td>−0.013</td><td>0.017</td><td>0.096</td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <img src="../results/step4_solid_r50_rytov.png" alt="Rytov 近似による再構成と正解の比較">
+    <figcaption><b>図 12　Rytov 近似による再構成 (直径 100 µm)。</b>上段が正解、下段が再構成。屈折率が全体に低く出て、焦点 (z = 0) から離れた面ほどぼやける。焦点位置の意味と、視野との関係は図 0-7 を参照。右下の K 空間の図では、エワルド球の帽子がまばらに並ぶだけである。</figcaption>
+  </figure>
+  <figure>
+    <img src="../results/step4_solid_r50_rytov_pos50.png" alt="Rytov 近似と非負制約による再構成と正解の比較">
+    <figcaption><b>図 13　Rytov 近似と非負制約 50 回による再構成。</b>z = 0 の面では平均値が正解に近づいたが、xz 断面では試料が |z| &lt; 30 µm ほどの菱形に縮んだままである。ミッシングコーンを補っても戻らないので、主な原因は多重散乱による単一散乱近似の破綻と判断した。</figcaption>
+  </figure>
+
+  <h3>Step 4b：BPM による反復再構成</h3>
+  <div class="prose">
+    <p>球状型、直径 50 µm。1 回の更新 (2 方向) に約 7 秒、GPU メモリの最大使用量は 3.5 GB だった。比較のため、同じデータで Rytov 近似の再構成も行った。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>方法 (直径 50 µm)</th><th>平均屈折率の偏り</th><th>RMSE</th><th>相関係数</th></tr></thead>
+    <tbody>
+      <tr><td>Rytov 近似</td><td>−0.014</td><td>0.015</td><td>0.218</td></tr>
+      <tr><td>反復再構成、空っぽの初期値、10 周</td><td>−0.021</td><td>0.026</td><td>0.089</td></tr>
+      <tr><td>反復再構成、Rytov の初期値、学習率 0.002、複素場の損失、10 周</td><td>−0.0095</td><td>0.025</td><td>0.092</td></tr>
+      <tr><td>反復再構成、Rytov の初期値、学習率 0.0003、Rytov 型の損失、10 周</td><td>−0.0023</td><td>0.0069</td><td>0.350</td></tr>
+      <tr><td>同上、30 周</td><td>−0.0013</td><td>0.0047</td><td>0.585</td></tr>
+    </tbody>
+  </table></div>
+  <div class="prose">
+    <p>空っぽの初期値から始めた反復再構成は、Rytov 近似より悪かった。データ項は初期値の約半分で下げ止まり、体積の平均の屈折率差も 1 周目からほとんど増えなかった。予測と測定の位相差が最大 16 rad 以上あり、位相の巻き戻りのために勾配が誤った向きを指して局所解に止まったと考えている。対策として、Rytov 再構成 + 非負制約の結果を初期値にし、正解の体積でデータ項がほぼ 0 になるかを確かめる自己診断を加えた。</p>
+    <p>2 回目の実行では、自己診断で正解のデータ項が 0.0004 (空っぽでは 0.95) となり、順モデルと前処理が正しいことを確認した。一方、Rytov の初期値から始めても結果は改善しなかった (偏り −0.0095、RMSE 0.025、相関 0.092)。再構成は屈折率 1.40 まで跳ねる所と 1.337 に張り付く所が入り混じり、TV の値も周回ごとに増えた。原因は 2 つと考えている。</p>
+    <ul>
+      <li><b>学習率が大きすぎた。</b>Adam は勾配の大きさによらず毎回ほぼ学習率ぶん値を動かす。学習率 0.002 では、厚さ 61 µm を通る光の位相が 1 回の更新で最大 1.4 rad 変わり得る。</li>
+      <li><b>位相の 2π の曖昧さ。</b>Rytov の初期値は屈折率を約 35% 過小評価しており、通過位相が数 rad ずれている。複素場の差を損失にすると、π を超えるずれは誤った向きに引っ張られる。実際、初期値のデータ項 (1.10) は空っぽ (0.95) より大きかった。</li>
+    </ul>
+    <p>対策として、学習率を 0.0003 に下げ、損失を Rytov 型に変えた。予測と測定の比の対数をとり、位相の残差を毎回空間方向にアンラップしてから二乗誤差を計算する。残差は全体の位相よりずっとなめらかなので、アンラップが安定する。2π の整数倍の補正量は勾配の計算から外して定数として扱う。</p>
+    <p>3 回目の実行で、反復再構成は初めて Rytov 近似を上回った。新しい損失では、初期値のデータ項 (0.14) が空っぽ (1.10) より十分小さくなり、初期値の良さが正しく評価されるようになった。データ項は 10 周で 0.0011 まで単調に下がり、TV も 0.049 から 0.028 へ下がった。偏りは 4 分の 1、RMSE は半分になり、相関は 0.35 に上がった。</p>
+    <ul>
+      <li><b>xy 断面。</b>核と核小体が初期値よりはっきり見え、試料の輪郭も鋭くなった。Rytov の初期値に見られた縞状のノイズは減った。</li>
+      <li><b>xz 断面。</b>試料の上下の端が正解より外へにじみ、z 方向に伸びた筋が残る。ミッシングコーンによる軸方向の情報不足は、反復再構成でも完全には補えない。</li>
+      <li><b>収束。</b>正解のデータ項 (約 1×10⁻⁵) にはまだ遠く、周回を増やせばさらに改善する余地がある。</li>
+    </ul>
+    <p>周回を 30 に増やすと、さらに改善した (図 14)。データ項は 0.0002 まで単調に下がり、RMSE は 10 周の 0.0069 から 0.0047 へ、相関は 0.35 から 0.585 へ上がった。1 周は約 175 秒で、30 周の正味の計算時間は約 1.5 時間だった。</p>
+    <ul>
+      <li><b>xy 断面。</b>正解とほぼ見分けがつかない。核と核小体に加えて、細胞質の細かいゆらぎの模様まで再現された。</li>
+      <li><b>xz 断面。</b>10 周より大きく改善し、核の形や位置が読み取れる。ただし、試料の上下の端 (|z| が 20 µm 以上) は正解より外へにじんだままである。直径 50 µm の計算ではカメラ視野の半幅が 40 µm なので、図 0-7 の考え方では |z| が約 20 µm を超えると最も斜めの光が視野から外れる。にじみが始まる位置と合っており、ミッシングコーンに加えて視野の不足も効いている可能性がある。</li>
+      <li><b>収束。</b>データ項はまだ下がっているが、下がり方は緩やかになった。正解の値 (約 1×10⁻⁵) との差はまだ 1 桁以上ある。</li>
+    </ul>
+    <p>なお、この結果は逆問題の犯罪の状態 (9.5 節) で得たものなので、実際より楽観的である。データ生成と再構成で条件を変えた検証が次の課題である。</p>
+  </div>
+  <figure>
+    <img src="../results/step4b_solid_r25_bpm_rytov_rytov_ep30_lr0.0003_tv0.01.png" alt="BPM による反復再構成と正解、初期値の比較 (30 周)">
+    <figcaption><b>図 14　BPM による反復再構成 (直径 50 µm、30 周)。</b>上段が正解、中段が Rytov 再構成 + 非負制約の初期値、下段が反復再構成の結果。右列は x 方向の線プロファイル、データ項の推移、評価値。xy 断面は正解とほぼ同じになった。xz 断面では試料の上下の端のにじみが残る。10 周の結果は <code>results/step4b_solid_r25_bpm_rytov_rytov_ep10_lr0.0003_tv0.01.png</code>。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ 12 -->
+<section id="s12">
+  <h2>12. 限界と今後の課題</h2>
+  <div class="prose">
+    <ol>
+      <li><b>スカラー近似。</b>高 NA では偏光の効果を無視している。ベクトル場の扱いが必要かは、FDTD などとの比較で確かめる。</li>
+      <li><b>BPM の精度。</b>誤差は試料の大きさに比例して増える。500 µm 級に向けて、広角補正付きの BPM、多層 Born 法、収束型 Born 級数<span class="cite">[<a href="#ref-22">22</a>]</span>との比較が必要である。</li>
+      <li><b>逆問題の犯罪。</b>9.5 節のとおり、データ生成と再構成で異なるモデルを使った検証が必要である。</li>
+      <li><b>光学系の収差。</b>現状のレンズは理想的としている。Zemax で設計した光学系の瞳収差を Zernike 係数で瞳関数に入れる予定である。</li>
+      <li><b>照明方向の数と配置。</b>49 方向では K 空間がまばらである。方向数、照明 NA、配置の最適化が必要である。</li>
+      <li><b>波長と NA。</b>500 µm 級では、散乱を減らし計算量も抑えるため、長波長化と低 NA 化を検討する。軸方向の分解能が落ちるとのトレードオフがある。</li>
+      <li><b>実験上の要因。</b>試料の動き、振動による位相の乱れ、ゴミによる干渉縞、背景の取り直しの誤差などは、まだモデルに入れていない。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ refs -->
+<section id="refs">
+  <h2>参考文献</h2>
+  <div class="prose">
+    <p class="note">代表的な文献を挙げる。番号は本文で最初に引用した順。[8]〜[13] は 2026-10-28 に Web 検索で書誌情報 (著者、題名、雑誌、年) と要旨を確認した。本文は読んでいない。それ以外は記憶に基づくので、巻やページを含め、引用する段階で確認すること。</p>
+    <ol class="refs">
+      <li id="ref-1"><span class="ref-no">[1]</span>E. Wolf, "Three-dimensional structure determination of semi-transparent objects from holographic data," <i>Optics Communications</i> (1969). フーリエ回折定理。</li>
+      <li id="ref-2"><span class="ref-no">[2]</span>Y. Sung et al., "Optical diffraction tomography for high resolution live cell imaging," <i>Optics Express</i> (2009).</li>
+      <li id="ref-3"><span class="ref-no">[3]</span>U. S. Kamilov et al., "Learning approach to optical tomography," <i>Optica</i> (2015).</li>
+      <li id="ref-4"><span class="ref-no">[4]</span>S. Chowdhury et al., "High-resolution 3D refractive index microscopy of multiple-scattering samples from intensity images," <i>Optica</i> (2019).</li>
+      <li id="ref-5"><span class="ref-no">[5]</span>E. Cuche, P. Marquet, and C. Depeursinge, "Spatial filtering for zero-order and twin-image elimination in digital off-axis holography," <i>Applied Optics</i> (2000).</li>
+      <li id="ref-6"><span class="ref-no">[6]</span>M. D. Feit and J. A. Fleck, "Light propagation in graded-index optical fibers," <i>Applied Optics</i> (1978). ビーム伝搬法。</li>
+      <li id="ref-7"><span class="ref-no">[7]</span>W. J. Wiscombe, "Improved Mie scattering algorithms," <i>Applied Optics</i> (1980).</li>
+      <li id="ref-8"><span class="ref-no">[8]</span>W. Choi et al., "Tomographic phase microscopy," <i>Nature Methods</i> 4, 717–719 (2007).</li>
+      <li id="ref-9"><span class="ref-no">[9]</span>M. Schürmann et al., "Cell nuclei have lower refractive index and mass density than cytoplasm," <i>Journal of Biophotonics</i> 9(10), 1068–1076 (2016).</li>
+      <li id="ref-10"><span class="ref-no">[10]</span>K. Kim and J. Guck, "The relative densities of cytoplasm and nuclear compartments are robust against strong perturbation," <i>Biophysical Journal</i> 119(10), 1946–1957 (2020).</li>
+      <li id="ref-11"><span class="ref-no">[11]</span>T.-K. Kim et al., "Physicochemical properties of nucleoli in live cells analyzed by label-free optical diffraction tomography," <i>Cells</i> 8(7), 699 (2019).</li>
+      <li id="ref-12"><span class="ref-no">[12]</span>K. Kim et al., "Three-dimensional label-free imaging and quantification of lipid droplets in live hepatocytes," <i>Scientific Reports</i> 6, 36815 (2016).</li>
+      <li id="ref-13"><span class="ref-no">[13]</span>M. J. Lee et al., "Long-term three-dimensional high-resolution imaging of live unlabeled small intestinal organoids via low-coherence holotomography," <i>Experimental &amp; Molecular Medicine</i> (2024), doi:10.1038/s12276-024-01312-0.</li>
+      <li id="ref-14"><span class="ref-no">[14]</span>A. C. Kak and M. Slaney, <i>Principles of Computerized Tomographic Imaging</i>, IEEE Press (1988).</li>
+      <li id="ref-15"><span class="ref-no">[15]</span>A. J. Devaney, "Inverse-scattering theory within the Rytov approximation," <i>Optics Letters</i> (1981).</li>
+      <li id="ref-16"><span class="ref-no">[16]</span>B. Chen and J. J. Stamnes, "Validity of diffraction tomography based on the first Born and the first Rytov approximations," <i>Applied Optics</i> (1998).</li>
+      <li id="ref-17"><span class="ref-no">[17]</span>J. Lim et al., "Comparative study of iterative reconstruction algorithms for missing cone problems in optical diffraction tomography," <i>Optics Express</i> (2015).</li>
+      <li id="ref-18"><span class="ref-no">[18]</span>R. W. Gerchberg (1974)、A. Papoulis (1975). 帯域外の外挿 (Gerchberg–Papoulis 法)。</li>
+      <li id="ref-19"><span class="ref-no">[19]</span>A. Griewank, "Achieving logarithmic growth of temporal and spatial complexity in reverse automatic differentiation," <i>Optimization Methods and Software</i> (1992).</li>
+      <li id="ref-20"><span class="ref-no">[20]</span>L. I. Rudin, S. Osher, and E. Fatemi, "Nonlinear total variation based noise removal algorithms," <i>Physica D</i> (1992).</li>
+      <li id="ref-21"><span class="ref-no">[21]</span>D. P. Kingma and J. Ba, "Adam: A method for stochastic optimization," ICLR (2015).</li>
+      <li id="ref-22"><span class="ref-no">[22]</span>G. Osnabrugge, S. Leedumrongwatthanakun, and I. M. Vellekoop, "A convergent Born series for solving the inhomogeneous Helmholtz equation in arbitrarily large media," <i>Journal of Computational Physics</i> (2016).</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function add(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+
+  // 図 0(b): 干渉縞。右の枠では円 (試料) の中だけ縞がずれる
+  var fr = document.getElementById("f0-fr");
+  if (fr) {
+    for (var y = 67; y < 230; y += 13) {
+      add("path", { d: "M560," + y + " H720", stroke: "currentColor", "stroke-opacity": 0.45,
+                    "stroke-width": 4, fill: "none" }, fr);
+      var dy = y - 145, d;
+      if (Math.abs(dy) < 42) {
+        var w = Math.sqrt(42 * 42 - dy * dy);
+        d = "M780," + y + " H" + (860 - w).toFixed(1) + " Q860," + (y - 22 * w / 42).toFixed(1) + " " +
+            (860 + w).toFixed(1) + "," + y + " H940";
+      } else {
+        d = "M780," + y + " H940";
+      }
+      add("path", { d: d, stroke: "currentColor", "stroke-opacity": 0.45, "stroke-width": 4, fill: "none" }, fr);
+    }
+  }
+
+  // 図 4(b): 照明方向 (中心 1 点 + 3 つのリング)
+  var dots = document.getElementById("f2-dots");
+  if (dots) {
+    [[0, 1], [1 / 3, 8], [2 / 3, 16], [1, 24]].forEach(function (ring) {
+      for (var i = 0; i < ring[1]; i++) {
+        var a = 2 * Math.PI * i / ring[1], r = 110 * ring[0];
+        add("circle", { cx: (820 + r * Math.cos(a)).toFixed(1), cy: (150 - r * Math.sin(a)).toFixed(1),
+                        r: 4, "class": "f-beam" }, dots);
+      }
+    });
+  }
+
+  // 図 6: エワルド球の帽子 K = k_out - k_in (媒質中の波数で規格化)
+  var arcs = document.getElementById("f6-arcs");
+  if (arcs) {
+    var ox = 380, oy = 180, s = 190, tm = Math.asin(1.2 / 1.337), N = 13, M = 90;
+    for (var i = 0; i < N; i++) {
+      var ti = -tm + 2 * tm * i / (N - 1), d = "";
+      for (var j = 0; j <= M; j++) {
+        var to = -tm + 2 * tm * j / M;
+        d += (j ? "L" : "M") + (ox + s * (Math.sin(to) - Math.sin(ti))).toFixed(1) + "," +
+             (oy - s * (Math.cos(to) - Math.cos(ti))).toFixed(1);
+      }
+      add("path", { d: d, "class": i === (N - 1) / 2 ? "arc-main" : "arc" }, arcs);
+    }
+  }
+
+  // 図 7: 勾配チェックポイント (40 ステップ、10 ステップごとに保存、3 区間目を計算し直す)
+  var steps = document.getElementById("f7-steps");
+  if (steps) {
+    var n = 40, w = 920 / n, k = 10;
+    for (var t = 0; t < n; t++) {
+      var x = 40 + t * w, recompute = t >= 2 * k && t < 3 * k;
+      add("rect", { x: (x + 1).toFixed(1), y: 64, width: (w - 2).toFixed(1), height: 40, rx: 2,
+                    "class": recompute ? "step-re" : "step" }, steps);
+      if (t % k === 0) add("circle", { cx: (x + w / 2).toFixed(1), cy: 84, r: 6, "class": "ck" }, steps);
+    }
+    var t0 = document.createElementNS(NS, "text");
+    t0.setAttribute("x", (40 + 2.5 * k * w).toFixed(1)); t0.setAttribute("y", 58);
+    t0.setAttribute("text-anchor", "middle"); t0.setAttribute("class", "t-small t-sim");
+    t0.textContent = "逆伝搬のとき、この区間だけ計算し直す";
+    steps.appendChild(t0);
+  }
+})();
+</script>
+</body>
+</html>

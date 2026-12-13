@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>照明側のレンズの比較</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<style>
+/* hardware_options.html と同じ 1 カラムの解説。本文は約 44em、図は 1040px まで広げる */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --fg: #131b20; --muted: #56636b; --line: #c9d2d7;
+  --beam: #12873f; --sim: #3d50c4; --sample: #b95a45; --sample-fill: #f1d4cb; --medium: #d8e9f1;
+  --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  --font-body: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+    --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27; --medium: #17303a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+  --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27; --medium: #17303a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.85; padding: 40px max(16px, env(safe-area-inset-left, 0px)) 80px;
+}
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 52px; }
+header, section { display: grid; gap: 16px; min-width: 0; }
+.prose { max-width: 44em; display: grid; gap: 0.85em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.4em; }
+li + li { margin-top: 0.3em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.4; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+h2 { font-size: 1.4rem; padding-top: 18px; border-top: 1px solid var(--line); }
+a { color: var(--sim); }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+.lead { font-size: 1.05rem; }
+.note { color: var(--muted); font-size: 13.5px; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+.aside { max-width: 44em; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--sim);
+  border-radius: 6px; padding: 14px 18px; display: grid; gap: 0.6em; }
+.aside-title { font-family: var(--font-display); font-weight: 700; }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 18px 18px 14px; display: grid; gap: 12px; min-width: 0; break-inside: avoid; }
+.fig-scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--fg); }
+figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 62em; }
+figcaption b { color: var(--fg); font-weight: 500; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+thead th { font-weight: 500; color: var(--muted); font-size: 12.5px; background: var(--bg); }
+td.good { color: var(--beam); } td.bad { color: var(--sample); }
+
+/* SVG の部品。緑は光、青は走査の部品、赤は試料 */
+svg text { font-family: var(--font-body); font-size: 12px; fill: var(--fg); }
+svg .t-small { font-size: 11px; } svg .t-muted { fill: var(--muted); } svg .t-sim { fill: var(--sim); }
+svg .t-warn { fill: var(--sample); } svg .t-beam { fill: var(--beam); } svg .t-bold { font-weight: 700; }
+svg .t-mono { font-family: var(--font-mono); }
+.box { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+.box-key { fill: var(--medium); stroke: var(--sim); stroke-width: 1.6; }
+.organoid { fill: var(--sample-fill); stroke: var(--sample); stroke-width: 1.5; }
+.optic { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+.medium { fill: var(--medium); }
+.s-line { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.s-thin { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.s-dash { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 5 4; fill: none; }
+.s-beam { stroke: var(--beam); stroke-width: 2; fill: none; }
+.s-beam-faint { stroke: var(--beam); stroke-width: 1.6; stroke-opacity: 0.4; fill: none; }
+.s-dev { stroke: var(--sim); stroke-width: 5; stroke-linecap: round; }
+.s-sim { stroke: var(--sim); stroke-width: 2; fill: none; }
+.s-warn { stroke: var(--sample); stroke-width: 2; fill: none; }
+.f-fg { fill: var(--fg); } .f-sim { fill: var(--sim); } .f-beam { fill: var(--beam); } .f-warn { fill: var(--sample); }
+.f-out { fill: var(--muted); fill-opacity: 0.25; }
+.f-column { fill: var(--beam); fill-opacity: 0.16; }
+.f-band { fill: var(--sample); fill-opacity: 0.10; }
+
+@media print {
+  body { background: #fff; padding: 0; font-size: 11pt; }
+  figure, .table-wrap { border-color: #ccc; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">odt-organoid · docs/illumination_lens.html · 2026-11-15</p>
+  <h1>照明側のレンズ：対物とコンデンサー</h1>
+  <div class="prose">
+    <p class="lead">ODT の照明側のレンズには、結像側と同じ型の対物を使う方法と、顕微鏡のコンデンサーを使う方法がある。どちらも「瞳の上の 1 点を、試料での傾いた平面波に変える」役目は同じだが、瞳の位置、照らせる範囲、浸液、収差の補正が違う。この資料では、近赤外 (1310 nm)・直径 500 µm のオルガノイドを測る今の設計 (parts_list_nir.xlsx) を例に、その違いを図で示す。</p>
+    <p class="note">数値の前提: 波長 1310 nm、照明 NA 0.7、対物は Nikon CFI75 Apochromat 25XC W 1300 (焦点距離 8 mm、NA 1.10)、ガルバノ上のビーム径 7.2 mm、走査レンズ f = 75 mm。対物の視野数は 20 と仮定した (要確認)。コンデンサーの焦点距離は型式で違うので記号 f<sub>c</sub> のまま扱う。</p>
+  </div>
+</header>
+
+<!-- ================================================================ -->
+<section>
+  <h2>1. 照明側のレンズの役目</h2>
+  <div class="prose">
+    <p>ガルバノで振った平行光は、走査レンズで 1 点に集まる。その点を照明側のレンズの<b>前側焦点面 (瞳)</b> に置くと、レンズを出た光は平行光 (平面波) になり、点の位置 ρ に応じた角度で試料に入る。点を瞳の中心から外へ動かすほど、入射角が大きくなる。</p>
+    <p>ガルバノの面と試料の中心の面は共役 (像と物の関係) になっている。そのため、ガルバノの角度を変えても、照明の柱は試料の中心を通ったまま向きだけが変わる。照明側のレンズが対物でもコンデンサーでも、この仕組みは同じである。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 340" role="img" aria-label="ガルバノ、走査レンズ、瞳、照明レンズ、試料の中心を左から右に並べた図。ガルバノが 0 度のときの光は瞳の中心に集まり、試料には垂直に入る。ガルバノを傾けると、光は瞳の中心から ρ だけ離れた点に集まり、試料には角度 θ で入るが、照明の柱は試料の中心を通ったままである。">
+        <line class="s-dash" x1="40" y1="150" x2="900" y2="150"/>
+        <!-- 部品 -->
+        <line class="s-dev" x1="72" y1="132" x2="88" y2="168"/>
+        <ellipse class="optic" cx="260" cy="150" rx="9" ry="88"/>
+        <line class="s-dash" x1="440" y1="58" x2="440" y2="242"/>
+        <ellipse class="optic" cx="600" cy="150" rx="11" ry="96"/>
+        <circle class="organoid" cx="760" cy="150" r="42"/>
+        <line class="s-dash" x1="760" y1="58" x2="760" y2="242"/>
+        <!-- ガルバノ 0°: 薄い線 -->
+        <path class="s-beam-faint" d="M80,132 L260,132 L440,150 L600,166 L880,166"/>
+        <path class="s-beam-faint" d="M80,168 L260,168 L440,150 L600,134 L880,134"/>
+        <!-- ガルバノを傾けた場合: 緑 -->
+        <path class="s-beam" d="M80,132 L260,82 L440,100 L600,116 L880,203.5"/>
+        <path class="s-beam" d="M80,168 L260,118 L440,100 L600,84 L880,171.5"/>
+        <path class="s-beam" d="M80,150 L260,100 L600,100 L880,187.5" stroke-dasharray="3 3"/>
+        <circle class="f-beam" cx="440" cy="100" r="3.5"/>
+        <circle class="f-beam" cx="440" cy="150" r="3" fill-opacity="0.5"/>
+        <!-- ρ の矢印 -->
+        <line class="s-sim" x1="452" y1="150" x2="452" y2="104"/>
+        <path class="f-sim" d="M452,100 L447,110 L457,110 Z"/>
+        <text x="460" y="131" class="t-mono t-sim">ρ</text>
+        <!-- θ -->
+        <path class="s-thin" d="M810,150 A50,50 0 0 1 807.7,165"/>
+        <text x="816" y="166" class="t-mono">θ</text>
+        <!-- 上のラベル -->
+        <g class="t-small" text-anchor="middle">
+          <text x="80" y="40">ガルバノ</text>
+          <text x="80" y="54" class="t-muted">(折り返しを展開)</text>
+          <text x="260" y="40">走査レンズ</text>
+          <text x="260" y="54" class="t-mono t-muted">f_scan</text>
+          <text x="440" y="40">瞳 (前側焦点面)</text>
+          <text x="600" y="40">照明側のレンズ</text>
+          <text x="600" y="54" class="t-muted">(対物 / コンデンサー)</text>
+          <text x="760" y="40">試料の中心</text>
+          <text x="760" y="54" class="t-muted">(ガルバノと共役)</text>
+        </g>
+        <!-- 寸法 -->
+        <g class="s-thin">
+          <path d="M80,262 L80,270 L260,270 L260,262"/><path d="M260,262 L260,270 L440,270 L440,262"/>
+          <path d="M440,262 L440,270 L600,270 L600,262"/><path d="M600,262 L600,270 L760,270 L760,262"/>
+        </g>
+        <g class="t-small t-mono" text-anchor="middle">
+          <text x="170" y="286">f_scan</text><text x="350" y="286">f_scan</text>
+          <text x="520" y="286">f</text><text x="680" y="286">f</text>
+        </g>
+        <text x="40" y="318" class="t-small">入射角：<tspan class="t-mono">n sinθ = ρ / f</tspan>　　照明の直径：<tspan class="t-mono">d_g × f / f_scan</tspan>（d_g はガルバノ上のビーム径）</text>
+        <text x="900" y="318" class="t-small t-muted" text-anchor="end">薄い線：ガルバノ 0°　緑：ガルバノを傾けた場合</text>
+      </svg>
+    </div>
+    <figcaption><b>図 1　照明側のレンズの役目。</b> ガルバノ (左) で振った平行光を走査レンズで瞳の上の 1 点に集め、照明側のレンズで平面波に戻す。ガルバノを傾けると、瞳の上の点が ρ だけ動き、試料への入射角 θ が変わる (n sinθ = ρ / f)。照明の柱は、どの角度でも試料の中心を通る。図は光の折り返しを展開して、一直線に描いた。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ -->
+<section>
+  <h2>2. 作りの違い：瞳の位置、浸液、照らせる範囲</h2>
+  <div class="prose">
+    <p>対物とコンデンサーを照明に使ったときの配置を、図 2 に並べた。光は下から上へ進み、試料はガラスボトムディッシュの中にある。違いは主に 3 つある。</p>
+    <ul>
+      <li><b>瞳の位置。</b> 対物の瞳は鏡筒の中にあることが多く、走査レンズの焦点を直接置けない場合がある。そのときは 1:1 のリレーで瞳を外に出す。コンデンサーでは、瞳にあたる面は開口絞りの位置で、本体の外 (下) にある。</li>
+      <li><b>浸液。</b> 水浸の対物は、ディッシュの底との間を水で満たして下から当てる。乾燥のコンデンサーは空気のままでよい。</li>
+      <li><b>照らせる範囲。</b> 対物が平面波をきれいに作れる範囲は、試料面で「視野数 ÷ 倍率」程度 (25 倍、視野数 20 なら 0.8 mm) に限られる。コンデンサーは低倍率の対物の視野も照らすように作られているので、範囲が広い。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 430" role="img" aria-label="(a) 対物を照明に使う配置。対物の瞳は鏡筒の中にあり、走査レンズの焦点を鏡筒の中に置く必要がある。対物の先端とディッシュの底の間は水で満たす。照明の柱は細く、必要な幅 1.5 mm より狭い。(b) コンデンサーを照明に使う配置。開口絞りの面 (前側焦点面) は本体の外にあり、走査レンズの焦点を置きやすい。コンデンサーとディッシュの間は空気。照明の柱は太く、必要な幅を満たす。">
+        <!-- ===== (a) 対物 ===== -->
+        <text x="20" y="24" class="t-bold">(a) 対物を照明に使う</text>
+        <!-- 必要な幅 -->
+        <path class="s-thin" d="M170,52 L170,44 L330,44 L330,52"/>
+        <text x="250" y="38" class="t-small t-muted" text-anchor="middle">必要な照明の幅 (約 1.5 mm)</text>
+        <!-- 培地とガラス -->
+        <rect class="medium" x="140" y="60" width="220" height="90"/>
+        <rect class="f-out" x="140" y="150" width="220" height="6"/>
+        <!-- 照明の柱 -->
+        <rect class="f-column" x="210" y="60" width="80" height="116"/>
+        <circle class="organoid" cx="250" cy="108" r="34"/>
+        <!-- 浸液の水 -->
+        <rect class="medium" x="200" y="156" width="100" height="20"/>
+        <!-- 対物 -->
+        <path class="optic" d="M200,176 L300,176 L330,240 L330,345 L170,345 L170,240 Z"/>
+        <line class="s-dash" x1="170" y1="300" x2="330" y2="300"/>
+        <!-- 走査レンズからの集光 -->
+        <path class="s-beam" d="M240,420 L270,300"/>
+        <path class="s-beam" d="M300,420 L270,300"/>
+        <circle class="f-beam" cx="270" cy="300" r="3.5"/>
+        <g class="t-small">
+          <text x="372" y="96">試料</text>
+          <text x="372" y="110" class="t-muted">(直径 0.5 mm)</text>
+          <text x="372" y="156">カバーガラス</text>
+          <text x="312" y="171">水 (浸液)</text>
+          <text x="342" y="262">対物</text>
+          <text x="342" y="276" class="t-muted">(水浸、NA 1.1)</text>
+          <text x="342" y="304" class="t-sim">瞳 (鏡筒の中)</text>
+          <text x="312" y="392">走査レンズの焦点を</text>
+          <text x="312" y="406">鏡筒の中に置く</text>
+          <text x="40" y="96" class="t-beam">照明の柱</text>
+          <text x="40" y="110" class="t-muted">(視野で細い)</text>
+        </g>
+
+        <!-- ===== (b) コンデンサー ===== -->
+        <text x="520" y="24" class="t-bold">(b) コンデンサーを照明に使う</text>
+        <path class="s-thin" d="M670,52 L670,44 L830,44 L830,52"/>
+        <text x="750" y="38" class="t-small t-muted" text-anchor="middle">必要な照明の幅 (約 1.5 mm)</text>
+        <rect class="medium" x="640" y="60" width="220" height="90"/>
+        <rect class="f-out" x="640" y="150" width="220" height="6"/>
+        <rect class="f-column" x="670" y="60" width="160" height="134"/>
+        <circle class="organoid" cx="750" cy="108" r="34"/>
+        <!-- コンデンサー -->
+        <path class="optic" d="M690,194 Q750,180 810,194 L840,206 L840,300 L660,300 L660,206 Z"/>
+        <ellipse class="optic" cx="750" cy="228" rx="70" ry="9"/>
+        <ellipse class="optic" cx="750" cy="262" rx="76" ry="10"/>
+        <!-- 開口絞りの面 -->
+        <line class="s-dash" x1="640" y1="330" x2="860" y2="330"/>
+        <line class="s-line" x1="650" y1="330" x2="700" y2="330" stroke-width="4"/>
+        <line class="s-line" x1="800" y1="330" x2="850" y2="330" stroke-width="4"/>
+        <path class="s-beam" d="M760,420 L790,330"/>
+        <path class="s-beam" d="M820,420 L790,330"/>
+        <circle class="f-beam" cx="790" cy="330" r="3.5"/>
+        <g class="t-small">
+          <text x="872" y="96">試料</text>
+          <text x="872" y="110" class="t-muted">(直径 0.5 mm)</text>
+          <text x="872" y="156">カバーガラス</text>
+          <text x="872" y="180">空気</text>
+          <text x="872" y="194" class="t-muted">(浸液なし)</text>
+          <text x="852" y="250">コンデンサー</text>
+          <text x="852" y="264" class="t-muted">(乾燥)</text>
+          <text x="872" y="326" class="t-sim">開口絞りの面</text>
+          <text x="872" y="340" class="t-sim">= 前側焦点面</text>
+          <text x="832" y="392">走査レンズの焦点を</text>
+          <text x="832" y="406">外から置ける</text>
+          <text x="540" y="96" class="t-beam">照明の柱</text>
+          <text x="540" y="110" class="t-muted">(広く取れる)</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 2　対物とコンデンサーを照明に使ったときの配置 (模式図、寸法は正確ではない)。</b>
+      <br>(a) 対物の瞳 (破線) は鏡筒の中にあることが多い。先端とディッシュの底の間は水で満たす。平面波をきれいに作れる範囲は対物の視野で決まり、直径 500 µm の試料を一様に照らすのに必要な幅 (約 1.5 mm、4 節) より狭い。
+      <br>(b) コンデンサーでは、瞳にあたる開口絞りの面が本体の外にあり、走査レンズの焦点を置きやすい。ディッシュとの間は空気でよい。照らせる範囲も広い。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ -->
+<section>
+  <h2>3. 乾燥のコンデンサーでも、水中で NA 0.7 の照明を作れる</h2>
+  <div class="prose">
+    <p>平らな境界面では、屈折の前後で n sinθ が変わらない (スネルの法則)。光が空気 → カバーガラス → 水と進んでも、NA (= n sinθ) は保たれる。乾燥のコンデンサーの NA が 0.8 あれば、水中でも NA 0.8 までの照明を作れる。</p>
+    <p>ただし、空気の中での角度は大きくなる (NA 0.7 で 44°)。空気とガラスの境界面での反射は、s 偏光で約 10%、p 偏光で約 1% になり、入射角と偏光によって照明の強さが変わる。この変化は、背景の場で割る処理 (5 節) で打ち消せる。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 230" role="img" aria-label="空気、カバーガラス、水の 3 層を下から上に光が進む図。角度は空気で 44.4 度、ガラスで 27.4 度、水で 31.7 度と変わるが、n sinθ はどの層でも 0.70 である。">
+        <!-- 層: 下が空気、上が水 -->
+        <rect class="medium" x="140" y="30" width="420" height="80"/>
+        <rect class="f-out" x="140" y="110" width="420" height="20"/>
+        <!-- 法線 -->
+        <line class="s-dash" x1="368.5" y1="90" x2="368.5" y2="160"/>
+        <line class="s-dash" x1="378.9" y1="40" x2="378.9" y2="125"/>
+        <!-- 光線 -->
+        <path class="s-beam" d="M300,200 L368.5,130 L378.9,110 L428.3,30"/>
+        <path class="f-beam" d="M428.3,30 L417.6,37.4 L425.6,41.6 Z"/>
+        <g class="t-small">
+          <text x="150" y="190">空気　n = 1.00</text>
+          <text x="150" y="124">ガラス　n = 1.52</text>
+          <text x="150" y="60">水　n = 1.333</text>
+          <text x="310" y="168" class="t-mono">44.4°</text>
+          <text x="384" y="124" class="t-mono">27.4°</text>
+          <text x="432" y="70" class="t-mono">31.7°</text>
+        </g>
+        <g class="t-small">
+          <text x="600" y="60" class="t-bold">n sinθ = 0.70 は、どの層でも同じ</text>
+          <text x="600" y="86">1.00 × sin 44.4° = 0.70</text>
+          <text x="600" y="106">1.52 × sin 27.4° = 0.70</text>
+          <text x="600" y="126">1.333 × sin 31.7° = 0.70</text>
+          <text x="600" y="160" class="t-muted">乾燥のコンデンサーの NA ≥ 照明 NA なら足りる。</text>
+          <text x="600" y="180" class="t-muted">空気とガラスの反射：s 偏光 約 10%、p 偏光 約 1% (44.4° のとき)</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 3　NA は平らな境界面を通っても変わらない。</b> 照明 NA 0.7 の光は、空気では 44.4°、ガラスでは 27.4°、水では 31.7° の角度で進むが、n sinθ はどこでも 0.70 である。したがって、照明 NA 0.7 には、乾燥で NA 0.8 程度のコンデンサーで余裕がある。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ -->
+<section>
+  <h2>4. 照らす範囲：直径 500 µm の試料を一様に照らす</h2>
+  <div class="prose">
+    <p>照明はガウスビームなので、中心が明るく周辺が暗い。直径 500 µm の試料の縁 (中心から 250 µm) での明るさを、照明の直径 (1/e²) ごとに比べたのが図 4 である。縁で中心の 8 割の明るさを得るには、照明の直径が約 1.5 mm 要る。</p>
+    <p>今の設計で対物を照明に使うと直径は 0.77 mm で、縁の明るさは 43% しかない。直径を広げても、対物がきれいな平面波を作れる範囲 (図の破線、視野数 20 と仮定して約 0.8 mm) を超えた部分では、けられや収差が出る。コンデンサーはこの範囲が広いので、1.5 mm まで広げやすい。</p>
+    <p>照明を広げるには、ガルバノ上のビームを太くするか、照明側のレンズの焦点距離 f を長くするか、走査レンズの焦点距離 f_scan を短くする (図 1 の式)。コンデンサーは対物 (8 mm) より焦点距離が長い型が多いので、同じ走査系でも照明が広がる。その代わり、瞳の上で動かす距離 ρ = 0.7 × f<sub>c</sub> も大きくなるので、走査レンズの視野とガルバノの振り角を確かめる。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 320" role="img" aria-label="試料面での照明の明るさの分布。直径 0.77 mm、1.07 mm、1.5 mm のガウスビームを重ねて描いた。試料の範囲は ±0.25 mm で、その縁での明るさはそれぞれ 43%、65%、80% である。対物の視野の目安 ±0.4 mm を破線で示した。">
+        <!-- 試料の範囲 -->
+        <rect class="f-band" x="400" y="50" width="200" height="210"/>
+        <text x="500" y="44" class="t-small t-warn" text-anchor="middle">試料 (直径 0.5 mm)</text>
+        <!-- 対物の視野の目安 -->
+        <line class="s-dash" x1="340" y1="50" x2="340" y2="260"/>
+        <line class="s-dash" x1="660" y1="50" x2="660" y2="260"/>
+        <text x="664" y="62" class="t-small t-muted">対物の視野の目安</text>
+        <text x="664" y="76" class="t-small t-muted">(視野数 20 と仮定、0.8 mm)</text>
+        <!-- 軸 -->
+        <line class="s-line" x1="100" y1="260" x2="900" y2="260"/>
+        <line class="s-line" x1="100" y1="60" x2="100" y2="260"/>
+        <g class="s-thin">
+          <line x1="100" y1="260" x2="100" y2="266"/><line x1="300" y1="260" x2="300" y2="266"/>
+          <line x1="500" y1="260" x2="500" y2="266"/><line x1="700" y1="260" x2="700" y2="266"/>
+          <line x1="900" y1="260" x2="900" y2="266"/>
+          <line x1="94" y1="60" x2="100" y2="60"/><line x1="94" y1="160" x2="100" y2="160"/>
+        </g>
+        <g class="t-small" text-anchor="middle">
+          <text x="100" y="282">−1.0</text><text x="300" y="282">−0.5</text><text x="500" y="282">0</text>
+          <text x="700" y="282">0.5</text><text x="900" y="282">1.0 mm</text>
+          <text x="500" y="306" class="t-muted">試料面での位置</text>
+        </g>
+        <g class="t-small" text-anchor="end">
+          <text x="90" y="64">100%</text><text x="90" y="164">50%</text><text x="90" y="264">0</text>
+        </g>
+        <!-- 直径 0.77 mm -->
+        <path class="s-warn" d="M100,260 L180,260 L200,259.9 L220,259.7 L240,259.3 L260,258.4 L280,256.6 L300,253.2 L320,247 L340,237 L360,221.8 L380,200.6 L400,174 L420,143.4 L440,112.4 L460,85.2 L480,66.6 L500,60 L520,66.6 L540,85.2 L560,112.4 L580,143.4 L600,174 L620,200.6 L640,221.8 L660,237 L680,247 L700,253.2 L720,256.6 L740,258.4 L760,259.3 L780,259.7 L800,259.9 L820,260 L900,260"/>
+        <!-- 直径 1.07 mm -->
+        <path class="s-sim" d="M100,259.8 L120,259.6 L140,259.3 L160,258.7 L180,257.7 L200,256.1 L220,253.4 L240,249.6 L260,243.8 L280,235.8 L300,225.2 L320,211.4 L340,194.6 L360,175 L380,153.4 L400,130.8 L420,108.8 L440,89 L460,73.6 L480,63.4 L500,60 L520,63.4 L540,73.6 L560,89 L580,108.8 L600,130.8 L620,153.4 L640,175 L660,194.6 L680,211.4 L700,225.2 L720,235.8 L740,243.8 L760,249.6 L780,253.4 L800,256.1 L820,257.7 L840,258.7 L860,259.3 L880,259.6 L900,259.8"/>
+        <!-- 直径 1.5 mm -->
+        <path class="s-beam" d="M100,254.2 L120,251.9 L140,248.8 L160,244.7 L180,239.4 L200,233 L220,225 L240,215.4 L260,204.4 L280,191.8 L300,177.8 L320,162.6 L340,146.8 L360,130.6 L380,114.8 L400,99.8 L420,86.6 L440,75.4 L460,67 L480,61.8 L500,60 L520,61.8 L540,67 L560,75.4 L580,86.6 L600,99.8 L620,114.8 L640,130.6 L660,146.8 L680,162.6 L700,177.8 L720,191.8 L740,204.4 L760,215.4 L780,225 L800,233 L820,239.4 L840,244.7 L860,248.8 L880,251.9 L900,254.2"/>
+        <!-- 縁の値 -->
+        <circle class="f-warn" cx="600" cy="174" r="3.5"/>
+        <circle class="f-sim" cx="600" cy="130.8" r="3.5"/>
+        <circle class="f-beam" cx="600" cy="99.8" r="3.5"/>
+        <g class="t-small">
+          <text x="740" y="110" class="t-beam">直径 1.5 mm：縁 80%</text>
+          <text x="740" y="128" class="t-sim">直径 1.07 mm：縁 65%</text>
+          <text x="740" y="146" class="t-warn">直径 0.77 mm：縁 43%</text>
+          <text x="740" y="170" class="t-muted">0.77 mm = 今の設計 (対物、AC254-075-C)</text>
+          <text x="740" y="186" class="t-muted">1.07 mm = 走査レンズを LSM04 に</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 4　試料面での照明の明るさの分布。</b> 直径 (1/e²) 0.77、1.07、1.5 mm のガウスビームを比べた。薄い赤の帯が直径 500 µm の試料、点は試料の縁 (±0.25 mm) での明るさである。縁が暗いと、そこでの信号対雑音比が落ちる。破線は、対物が平面波をきれいに作れる範囲の目安 (視野数 20 ÷ 25 倍 = 0.8 mm、視野数は仮定)。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ -->
+<section>
+  <h2>5. 収差の影響と、背景の場で割って打ち消すしくみ</h2>
+  <div class="prose">
+    <p>コンデンサーは、白色光で視野を明るく均一に照らす (ケーラー照明) ための部品で、対物ほど収差を補正していない。照明に使うと、試料での波面が平面から少しずれる (図 5a)。理想の平面波は K 空間 (試料を表す空間周波数の空間) の上の 1 点に対応するが、ずれた波面は複数の方向の成分を含むので、その点がにじむ。</p>
+    <p>また、アプラナート (正弦条件を満たす) でないコンデンサーでは、瞳の上の位置 ρ と入射角の関係 n sinθ = ρ / f がずれる。これは、試料なしで撮ったホログラムのキャリア (縞の向きと間隔) から実際の角度を測れば校正できる。</p>
+    <p>照明のゆがみの大部分は、試料ありの場 U を試料なしの背景の場 U<sub>bg</sub> で割ると消える (図 5b)。ただし、厚い試料では、ゆがんだ照明が試料の中で何度も散乱されるので、割り算だけでは完全には消えない。反復再構成 (Step 4b/5) では、測った U<sub>bg</sub> をそのまま順モデルの入射光に使えば、照明の形の違いを取り込める。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="(a) 対物で作った照明はほぼ平面の波面で、K 空間で 1 点になる。コンデンサーで作った照明は波面が平面からずれ、K 空間で点がにじむ。(b) 試料ありの場 U は照明 U_in と試料の影響の積で、試料なしの場 U_bg は U_in なので、U を U_bg で割ると照明が消え、試料の影響だけが残る。">
+        <!-- (a) -->
+        <text x="20" y="24" class="t-bold">(a) 照明の波面と K 空間</text>
+        <!-- 1 段目: 対物 -->
+        <text x="130" y="50" class="t-small">対物：ほぼ平面</text>
+        <ellipse class="optic" cx="70" cy="100" rx="8" ry="40"/>
+        <g class="s-beam">
+          <line x1="140" y1="64" x2="140" y2="136"/><line x1="175" y1="64" x2="175" y2="136"/>
+          <line x1="210" y1="64" x2="210" y2="136"/><line x1="245" y1="64" x2="245" y2="136"/>
+          <line x1="280" y1="64" x2="280" y2="136"/>
+        </g>
+        <circle class="s-thin" cx="400" cy="100" r="36"/>
+        <circle class="f-beam" cx="400" cy="100" r="4"/>
+        <text x="400" y="152" class="t-small" text-anchor="middle">K 空間で 1 点</text>
+        <!-- 2 段目: コンデンサー -->
+        <text x="130" y="184" class="t-small">コンデンサー：平面からずれる</text>
+        <ellipse class="optic" cx="70" cy="234" rx="8" ry="40"/>
+        <g class="s-beam">
+          <path d="M140,198 Q154,222 144,240 Q136,256 146,270"/>
+          <path d="M175,198 Q189,222 179,240 Q171,256 181,270"/>
+          <path d="M210,198 Q224,222 214,240 Q206,256 216,270"/>
+          <path d="M245,198 Q259,222 249,240 Q241,256 251,270"/>
+          <path d="M280,198 Q294,222 284,240 Q276,256 286,270"/>
+        </g>
+        <circle class="s-thin" cx="400" cy="234" r="36"/>
+        <ellipse class="f-beam" cx="403" cy="231" rx="15" ry="10" fill-opacity="0.35"/>
+        <circle class="f-beam" cx="400" cy="234" r="4"/>
+        <text x="400" y="288" class="t-small" text-anchor="middle">K 空間でにじむ</text>
+
+        <!-- (b) -->
+        <text x="520" y="24" class="t-bold">(b) 背景の場で割ると照明のゆがみが消える</text>
+        <rect class="box" x="530" y="50" width="210" height="58" rx="6"/>
+        <text x="635" y="74" class="t-small" text-anchor="middle">試料あり</text>
+        <text x="635" y="94" class="t-small t-mono" text-anchor="middle">U = U_in × (試料の影響)</text>
+        <rect class="box" x="530" y="130" width="210" height="58" rx="6"/>
+        <text x="635" y="154" class="t-small" text-anchor="middle">試料なし (背景)</text>
+        <text x="635" y="174" class="t-small t-mono" text-anchor="middle">U_bg = U_in</text>
+        <path class="s-line" d="M740,79 L780,108"/><path class="s-line" d="M740,159 L780,130"/>
+        <rect class="box-key" x="780" y="90" width="200" height="58" rx="6"/>
+        <text x="880" y="114" class="t-small t-mono" text-anchor="middle">U / U_bg</text>
+        <text x="880" y="134" class="t-small" text-anchor="middle">照明が消え、試料の影響が残る</text>
+        <g class="t-small">
+          <text x="530" y="222">薄い試料：ほぼ完全に消える。</text>
+          <text x="530" y="242">厚い試料：ゆがんだ照明が試料の中で散乱されるので、完全には消えない。</text>
+          <text x="530" y="262" class="t-sim">→ 反復再構成で、測った U_bg を順モデルの入射光に使う。</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 5　照明の収差の影響と、その打ち消し方。</b>
+      <br>(a) 対物で作った照明はほぼ平面の波面で、K 空間の上の 1 点に対応する。補正の甘いコンデンサーでは波面が平面からずれ、点がにじむ (模式図)。
+      <br>(b) 試料ありの場を試料なしの場で割ると、照明そのもの (U<sub>in</sub>) が消える。厚い試料では近似になるので、反復再構成では測った U<sub>bg</sub> を入射光として使う。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ -->
+<section>
+  <h2>6. まとめ</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>項目</th><th>対物 (例: CFI75 Apochromat 25XC W 1300)</th><th>コンデンサー (アクロマート・アプラナート型、乾燥)</th></tr></thead>
+      <tbody>
+        <tr><td>照明 NA の上限</td><td class="good">対物の NA まで (1.1)</td><td>乾燥なら 0.9 程度まで。照明 NA 0.7 には足りる</td></tr>
+        <tr><td>平面波の質</td><td class="good">高い</td><td class="bad">補正が甘い。背景の場で割る処理と、U_bg を入射光に使う反復再構成で補う</td></tr>
+        <tr><td>入射角の正確さ</td><td class="good">正弦条件を満たす</td><td>アプラナート型を選ぶ。キャリアから実測して校正する</td></tr>
+        <tr><td>照らせる範囲</td><td class="bad">視野数 ÷ 倍率 (約 0.8 mm、視野数 20 と仮定)</td><td class="good">広い。直径 1.5 mm が取りやすい</td></tr>
+        <tr><td>走査レンズの焦点を置く面</td><td class="bad">瞳 (鏡筒の中のことが多い)。リレーが要る場合がある</td><td class="good">開口絞りの面 (本体の外)</td></tr>
+        <tr><td>浸液</td><td>水浸。下から水を保って当てる</td><td class="good">不要 (空気)</td></tr>
+        <tr><td>1310 nm への対応</td><td class="good">1300 nm まで補正された型がある</td><td class="bad">可視用のコート。面反射が増え、干渉縞のノイズになる</td></tr>
+        <tr><td>価格</td><td class="bad">高い (多光子顕微鏡用)</td><td class="good">比較的安い</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="aside">
+    <p class="aside-title">今の設計 (直径 500 µm、1310 nm) への提案</p>
+    <ul>
+      <li><b>照明側はコンデンサーにする。</b> 照らせる範囲が広く、走査レンズの焦点も置きやすい。乾燥で NA 0.8 以上の、アクロマート・アプラナート型を選ぶ。</li>
+      <li><b>結像側は対物のまま。</b> 結像側の収差は試料の像の質に直接効き、背景の場で割っても消えないからである。</li>
+      <li><b>コンデンサーの焦点距離 f<sub>c</sub> が分かったら、</b>照明の直径 (d_g × f<sub>c</sub> / f_scan) と瞳上の半径 (0.7 × f<sub>c</sub>) を計算し、走査レンズの視野とガルバノの振り角が足りるかを確かめる。</li>
+      <li>市販の Tomocube HT-X1 も、照明側は NA 0.72 のコンデンサー (集光レンズ) を使っている (odt_hardware_survey.xlsx の C3・C6)。</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

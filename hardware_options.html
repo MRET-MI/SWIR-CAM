@@ -1,0 +1,1658 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ODT のハードウェア構成</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<style>
+/* Layout: fdt_born_rytov.html と同じ 1 カラムの解説。本文は約 44em、図は 1040px まで広げる */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --fg: #131b20; --muted: #56636b; --line: #c9d2d7;
+  --beam: #12873f; --sim: #3d50c4; --sample: #b95a45; --sample-fill: #f1d4cb; --medium: #d8e9f1;
+  --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  --font-body: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+    --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27; --medium: #17303a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+  --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27; --medium: #17303a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.85; padding: 40px max(16px, env(safe-area-inset-left, 0px)) 80px;
+}
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 52px; }
+header, section { display: grid; gap: 16px; min-width: 0; }
+.prose { max-width: 44em; display: grid; gap: 0.85em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.4em; }
+li + li { margin-top: 0.3em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.4; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+h2 { font-size: 1.4rem; padding-top: 18px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin-top: 8px; }
+a { color: var(--sim); }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+.lead { font-size: 1.05rem; }
+.note { color: var(--muted); font-size: 13.5px; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+.cite { white-space: nowrap; font-size: 0.86em; color: var(--muted); }
+.cite a { color: var(--sim); text-decoration: none; }
+ol.refs { list-style: none; padding-left: 0; }
+ol.refs li { padding-left: 2.4em; text-indent: -2.4em; }
+.ref-no { display: inline-block; width: 2.4em; text-indent: 0; color: var(--muted); }
+.tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); text-indent: 0; }
+.tag.web { border-color: var(--beam); color: var(--beam); }
+.aside { max-width: 44em; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--sim);
+  border-radius: 6px; padding: 14px 18px; display: grid; gap: 0.6em; }
+.aside-title { font-family: var(--font-display); font-weight: 700; }
+.refbox { max-width: 44em; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--beam);
+  border-radius: 6px; padding: 12px 18px; display: grid; gap: 0.4em; font-size: 14px; }
+.refbox ul { padding-left: 1.2em; }
+
+nav.toc { font-size: 14px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; columns: 2 300px; column-gap: 32px; }
+nav.toc li { break-inside: avoid; }
+nav.toc a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); display: inline-block; padding: 1px 0; }
+nav.toc a:hover { color: var(--sim); border-bottom-color: var(--sim); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 18px 18px 14px; display: grid; gap: 12px; min-width: 0; break-inside: avoid; }
+.fig-scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--fg); }
+figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 62em; }
+figcaption b { color: var(--fg); font-weight: 500; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+thead th { font-weight: 500; color: var(--muted); font-size: 12.5px; background: var(--bg); }
+
+/* SVG の部品。緑は光、青は計測や走査の部品、赤は試料 */
+svg text { font-family: var(--font-body); font-size: 12px; fill: var(--fg); }
+svg .t-small { font-size: 11px; } svg .t-muted { fill: var(--muted); } svg .t-sim { fill: var(--sim); }
+svg .t-warn { fill: var(--sample); } svg .t-beam { fill: var(--beam); } svg .t-bold { font-weight: 700; }
+svg .t-mono { font-family: var(--font-mono); }
+.box { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+.box-key { fill: var(--medium); stroke: var(--sim); stroke-width: 1.6; }
+.organoid { fill: var(--sample-fill); stroke: var(--sample); stroke-width: 1.5; }
+.optic { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+.s-line { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.s-thin { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.s-dash { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 5 4; fill: none; }
+.s-beam { stroke: var(--beam); stroke-width: 2.2; fill: none; }
+.s-ref { stroke: var(--beam); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+.s-det { stroke: var(--fg); stroke-width: 5; stroke-linecap: round; }
+.s-dev { stroke: var(--sim); stroke-width: 5; stroke-linecap: round; }
+.s-sim { stroke: var(--sim); stroke-width: 2; fill: none; }
+.f-fg { fill: var(--fg); } .f-sim { fill: var(--sim); } .f-beam { fill: var(--beam); } .f-muted { fill: var(--muted); }
+.f-out { fill: var(--muted); fill-opacity: 0.14; }
+.s-warn { stroke: var(--sample); stroke-width: 2.2; fill: none; }
+.f-warn { fill: var(--sample); fill-opacity: 0.45; }
+
+@media print {
+  body { background: #fff; padding: 0; font-size: 11pt; }
+  figure, .table-wrap { border-color: #ccc; }
+  nav.toc { display: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">odt-organoid · docs/hardware_options.html · 2026-11-10</p>
+  <h1>ODT のハードウェア構成</h1>
+  <p class="lead prose">光回折トモグラフィ (ODT) の装置は、光源、照明の角度を変える仕組み、試料を挟む 2 組のレンズ、位相の測り方、カメラの組み合わせでできている。この資料では、取り得る方式を 6 つに分け、それぞれの仕組み、長所と短所、参考論文を示す。後半では、レンズ (対物) に求められる条件と、波長やビーム径など光源と照明の条件をまとめ、段階ごとの構成案を示す。</p>
+  <p class="note prose">数値は、シミュレーションの条件 (波長 532 nm、培地の屈折率 1.337、照明 NA 1.1、検出 NA 1.2、直径 100 µm、将来は 500 µm) で計算した。方式 A の具体的な部材案は <a href="parts_list.md">parts_list.md</a> にある。参考文献の書誌は、Web で確かめたものと、記憶によるものを区別して示した。</p>
+  <nav class="toc" aria-label="目次">
+    <ol>
+      <li><a href="#s1">1. 構成要素</a></li>
+      <li><a href="#s2">2. 方式 A：ガルバノで照明を走査 ＋ 干渉計</a></li>
+      <li><a href="#s3">3. 方式 B：DMD で照明を走査 ＋ 干渉計</a></li>
+      <li><a href="#s4">4. 方式 C：LED で照明 ＋ 強度だけで測る</a></li>
+      <li><a href="#s5">5. 方式 D：低コヒーレンス光で焦点を走査</a></li>
+      <li><a href="#s6">6. 方式 E：試料の回転、方式 F：その他</a></li>
+      <li><a href="#s7">7. レンズの条件 (NA、浸液、作動距離、視野、瞳、画素、候補、照明の角度、光路、検出側と照明側のけられ)</a></li>
+      <li><a href="#s8">8. 光源と照明の条件 (波長、コヒーレンス、ビーム径、光量、偏光、向きの数)</a></li>
+      <li><a href="#s9">9. 比較と提案</a></li>
+      <li><a href="#s10">参考文献</a></li>
+    </ol>
+  </nav>
+</header>
+
+<!-- ============================================================ 1 -->
+<section id="s1">
+  <h2>1. 構成要素</h2>
+  <div class="prose">
+    <p>ODT の装置は、どの方式でも次の 8 つの要素でできている (図 1)。方式の違いは、主に「角度を変える仕組み」と「位相の測り方」の選び方で決まる。</p>
+    <ul>
+      <li><b>光源。</b> コヒーレンスの高いレーザーを使うと、干渉で位相を直接測れる。LED などコヒーレンスの低い光は、スペックル (光学系の汚れや傷による細かい干渉の模様) が出ないが、計算のモデルが複雑になる。</li>
+      <li><b>角度を変える仕組み。</b> 試料をいろいろな向きから見るための仕組みである。照明の向きを変える方法、試料を回す方法、焦点を動かす方法がある。</li>
+      <li><b>照明光学系と結像光学系。</b> 試料を上下から挟む 2 組のレンズである。照明側の NA と結像側の NA の和が、分解能を決める (<a href="fourier_optics.html">fourier_optics.html</a> の 5 節)。</li>
+      <li><b>位相の測り方。</b> 参照光と干渉させる方法と、強度の像だけから計算で求める方法がある。</li>
+      <li><b>カメラ、制御、計算機。</b> 照明の切り替えとカメラの露光を同期させ、得られた像から屈折率を再構成する。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 330" role="img" aria-label="ODT の装置を構成する 8 つの要素。光源、角度を変える仕組み、照明光学系、試料、結像光学系、位相の測り方、カメラ、制御と計算機の順に光と情報が流れる。角度を変える仕組みと位相の測り方の選び方で方式が決まる。">
+        <defs>
+          <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- 1 段目 -->
+        <rect class="box" x="20" y="30" width="210" height="120" rx="6"/>
+        <rect class="box-key" x="270" y="30" width="210" height="120" rx="6"/>
+        <rect class="box" x="520" y="30" width="210" height="120" rx="6"/>
+        <rect class="box" x="770" y="30" width="210" height="120" rx="6"/>
+        <!-- 2 段目 -->
+        <rect class="box" x="770" y="190" width="210" height="120" rx="6"/>
+        <rect class="box-key" x="520" y="190" width="210" height="120" rx="6"/>
+        <rect class="box" x="270" y="190" width="210" height="120" rx="6"/>
+        <rect class="box" x="20" y="190" width="210" height="120" rx="6"/>
+        <g class="s-line">
+          <line x1="232" y1="90" x2="266" y2="90" marker-end="url(#m1)"/>
+          <line x1="482" y1="90" x2="516" y2="90" marker-end="url(#m1)"/>
+          <line x1="732" y1="90" x2="766" y2="90" marker-end="url(#m1)"/>
+          <line x1="875" y1="152" x2="875" y2="186" marker-end="url(#m1)"/>
+          <line x1="768" y1="250" x2="734" y2="250" marker-end="url(#m1)"/>
+          <line x1="518" y1="250" x2="484" y2="250" marker-end="url(#m1)"/>
+          <line x1="268" y1="250" x2="234" y2="250" marker-end="url(#m1)"/>
+        </g>
+        <g class="t-bold" text-anchor="middle">
+          <text x="125" y="56">① 光源</text><text x="375" y="56">② 角度を変える仕組み</text>
+          <text x="625" y="56">③ 照明光学系</text><text x="875" y="56">④ 試料部</text>
+          <text x="875" y="216">⑤ 結像光学系</text><text x="625" y="216">⑥ 位相の測り方</text>
+          <text x="375" y="216">⑦ カメラ</text><text x="125" y="216">⑧ 制御と計算機</text>
+        </g>
+        <g class="t-small" text-anchor="middle">
+          <text x="125" y="82">レーザー (可視、近赤外)</text><text x="125" y="100">LED、SLD</text><text x="125" y="118">波長とコヒーレンス</text>
+          <text x="375" y="82">照明の走査：ガルバノ、DMD、</text><text x="375" y="100">LED アレイ / 試料の回転 /</text><text x="375" y="118">焦点の走査 / 波長の走査</text>
+          <text x="625" y="82">コンデンサー (対物の流用)</text><text x="625" y="100">4f リレー</text><text x="625" y="118">照明 NA を決める</text>
+          <text x="875" y="82">ディッシュ、マトリゲル</text><text x="875" y="100">インキュベーター</text><text x="875" y="118">流路、回転機構</text>
+          <text x="875" y="242">対物 (NA、浸液、作動距離、視野)</text><text x="875" y="260">チューブレンズ、リレー</text><text x="875" y="278">検出 NA と倍率を決める</text>
+          <text x="625" y="242">オフアクシス干渉</text><text x="625" y="260">共通光路干渉、位相シフト</text><text x="625" y="278">強度だけ (干渉計なし)</text>
+          <text x="375" y="242">CMOS (画素数と速度)</text><text x="375" y="260">InGaAs (近赤外)</text><text x="375" y="278">画素と倍率で標本化を決める</text>
+          <text x="125" y="242">照明とカメラの同期 (DAQ)</text><text x="125" y="260">除振、遮光、校正</text><text x="125" y="278">GPU で再構成</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 1　ODT の装置を構成する要素。</b> 光と情報は ① から ⑧ の順に流れる。青い枠の ② と ⑥ の選び方で、方式がほぼ決まる。③ と ⑤ のレンズの条件は 7 節にまとめた。</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>方式</th><th>② 角度を変える仕組み</th><th>⑥ 位相の測り方</th><th>① 光源</th><th>主な参考論文</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#s2">A</a></td><td>ガルバノで照明を走査</td><td>オフアクシス干渉 (共通光路干渉もある)</td><td>レーザー</td><td><span class="cite">[<a href="#ref-1">1</a>–<a href="#ref-4">4</a>]</span></td></tr>
+        <tr><td><a href="#s3">B</a></td><td>DMD で照明を走査</td><td>オフアクシス干渉</td><td>レーザー</td><td><span class="cite">[<a href="#ref-5">5</a>, <a href="#ref-6">6</a>]</span></td></tr>
+        <tr><td><a href="#s4">C</a></td><td>LED アレイ・リングで照明を切り替え</td><td>強度だけ (反復計算で位相を求める)</td><td>LED</td><td><span class="cite">[<a href="#ref-7">7</a>–<a href="#ref-10">10</a>]</span></td></tr>
+        <tr><td><a href="#s5">D</a></td><td>照明のパターンを変え、焦点を走査</td><td>強度の像の積み重ね</td><td>LED など低コヒーレンス光</td><td><span class="cite">[<a href="#ref-11">11</a>–<a href="#ref-13">13</a>]</span></td></tr>
+        <tr><td><a href="#s6">E</a></td><td>試料を回転</td><td>オフアクシス干渉</td><td>レーザー</td><td><span class="cite">[<a href="#ref-14">14</a>–<a href="#ref-16">16</a>]</span></td></tr>
+        <tr><td><a href="#s6">F</a></td><td>レンズを使わない、波長を変える など</td><td>インライン・ホログラム など</td><td>LED、レーザー</td><td><span class="cite">[<a href="#ref-17">17</a>]</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="s2">
+  <h2>2. 方式 A：ガルバノで照明を走査 ＋ 干渉計</h2>
+  <div class="prose">
+    <p>最も標準的な構成である (図 2)。レーザーの光を物体光と参照光に分け、物体光の入射角を 2 軸のガルバノミラーで変える。試料を通った光に、少し傾けた参照光を重ねてオフアクシスのホログラムを撮り、複素場 (振幅と位相) を取り出す <span class="cite">[<a href="#ref-1">1</a>–<a href="#ref-3">3</a>]</span>。</p>
+    <ul>
+      <li><b>角度の変え方。</b> ガルバノを試料面と共役な位置に置き、レンズで集光対物の後側焦点面 (瞳) に光を送る。ガルバノを振ると、瞳の上で光の位置が動き、試料には角度の違う平行光が当たる。</li>
+      <li><b>位相の測り方。</b> マッハツェンダー干渉計で、参照光と重ねる。取り出し方は <a href="fourier_optics.html">fourier_optics.html</a> の 7 節のとおりである。</li>
+      <li><b>変形：共通光路干渉。</b> 参照光を、物体光そのものを空間フィルターに通して作る方法がある <span class="cite">[<a href="#ref-4">4</a>]</span>。2 つの光が同じ光路を通るので、振動や空気の揺らぎに強い。</li>
+    </ul>
+    <p><b>長所。</b> 複素場を 1 枚の像から直接測れる。シミュレーションの Step 3 と 1 対 1 で対応し、Step 4a と 4b の再構成をそのまま使える。歴史が長く、多くの研究で使われてきた。</p>
+    <p><b>短所。</b> 物体光と参照光の光路が分かれているので、振動と空気の揺らぎで位相が乱れる。レーザー光なので、光学系の汚れや傷による干渉の模様 (スペックル) が出る。ガルバノは可動部なので、照明角の再現性を校正で確かめる必要がある。</p>
+    <p><b>レンズの条件。</b> 照明側と結像側に NA の高い対物を 2 本使う。照明 NA 1.1 を出すには、集光対物の瞳の半径 f·NA = 3 mm × 1.1 = 3.3 mm まで光を振る (60 倍の対物で f = 3 mm の場合)。詳しくは 7 節。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 290" role="img" aria-label="方式 A の光路。レーザーの光を偏光ビームスプリッターで物体光と参照光に分ける。物体光はガルバノで角度を変え、集光対物で試料に当て、結像対物、チューブレンズ、4f リレーを通ってカメラへ届く。参照光は別の光路を通り、少し傾けてカメラ上で物体光と重ねる。">
+        <!-- 物体光は y = 85、参照光は y = 200。光は左から右へ進む -->
+        <rect class="box" x="20" y="70" width="80" height="30" rx="4"/>
+        <text x="60" y="90" text-anchor="middle" class="t-small">レーザー</text>
+        <line class="s-beam" x1="100" y1="85" x2="232" y2="85"/>
+        <line class="s-beam" x1="240" y1="85" x2="418" y2="85"/>
+        <!-- 試料に当たる斜めの照明 -->
+        <line class="s-beam" x1="442" y1="72" x2="470" y2="85"/><line class="s-beam" x1="442" y1="98" x2="470" y2="85"/>
+        <line class="s-beam" x1="470" y1="85" x2="900" y2="85"/>
+        <polyline class="s-ref" points="150,93 150,200 800,200 800,93"/>
+        <!-- 部品 -->
+        <rect class="optic" x="142" y="77" width="16" height="16"/><line class="s-line" x1="142" y1="93" x2="158" y2="77"/>
+        <line class="s-dev" x1="232" y1="95" x2="248" y2="75"/>
+        <ellipse class="optic" cx="330" cy="85" rx="6" ry="28"/>
+        <path class="optic" d="M418,58 L442,70 L442,100 L418,112 Z"/>
+        <circle class="organoid" cx="470" cy="85" r="13"/>
+        <path class="optic" d="M498,70 L522,58 L522,112 L498,100 Z"/>
+        <ellipse class="optic" cx="610" cy="85" rx="6" ry="28"/>
+        <ellipse class="optic" cx="690" cy="85" rx="6" ry="24"/><ellipse class="optic" cx="740" cy="85" rx="6" ry="24"/>
+        <rect class="optic" x="792" y="77" width="16" height="16"/><line class="s-line" x1="792" y1="93" x2="808" y2="77"/>
+        <line class="s-det" x1="900" y1="58" x2="900" y2="112"/>
+        <line class="s-line" x1="143" y1="207" x2="157" y2="193"/><line class="s-line" x1="793" y1="193" x2="807" y2="207"/>
+        <rect class="box" x="400" y="190" width="150" height="20" rx="3"/>
+        <text x="475" y="204" text-anchor="middle" class="t-small">λ/2 板・光路長の調整</text>
+        <g class="t-small" text-anchor="middle">
+          <text x="150" y="48">PBS</text><text x="240" y="48">ガルバノ</text><text x="330" y="48">レンズ</text>
+          <text x="430" y="48">集光対物</text><text x="470" y="34">試料</text><text x="510" y="48">結像対物</text>
+          <text x="610" y="48">チューブレンズ</text><text x="715" y="48">4f リレー</text><text x="800" y="48">BS</text><text x="900" y="48">カメラ</text>
+        </g>
+        <g class="t-small t-muted" text-anchor="middle">
+          <text x="285" y="140">ガルバノは試料面と共役</text><text x="285" y="156">→ 試料では角度だけが変わる</text>
+          <text x="470" y="140">照明 NA 1.1</text><text x="470" y="156">検出 NA 1.2</text>
+          <text x="850" y="140">参照光を少し傾けて重ね、</text><text x="850" y="156">オフアクシスのホログラム</text>
+        </g>
+        <text x="475" y="232" text-anchor="middle" class="t-small t-beam">参照光 (偏光と光路長をそろえ、少し傾けてカメラ上で重ねる)</text>
+        <line class="s-beam" x1="40" y1="270" x2="70" y2="270"/><text x="76" y="274" class="t-small">物体光</text>
+        <line class="s-ref" x1="140" y1="270" x2="170" y2="270"/><text x="176" y="274" class="t-small">参照光</text>
+      </svg>
+    </div>
+    <figcaption><b>図 2　方式 A：ガルバノで照明を走査する干渉計 (マッハツェンダー型)。</b> 光は左から右へ進む。偏光ビームスプリッター (PBS) で物体光 (実線) と参照光 (破線) に分ける。物体光はガルバノで角度を変え、集光対物で試料に当てる。試料を通った光は結像対物、チューブレンズ、4f リレーを通り、ビームスプリッター (BS) で参照光と重なってカメラに届く。斜めの照明は、試料の所に 2 本の線で示した。部材の具体案は parts_list.md にある。</figcaption>
+  </figure>
+
+  <div class="refbox">
+    <p class="aside-title">方式 A の参考論文</p>
+    <ul>
+      <li><span class="cite">[<a href="#ref-1">1</a>]</span> Choi ら (2007)：ガルバノで照明を走査する ODT (tomographic phase microscopy) の原型。</li>
+      <li><span class="cite">[<a href="#ref-2">2</a>]</span> Sung ら (2009)：同じ構成で、生きた細胞を高分解能に再構成。Rytov 近似による再構成。</li>
+      <li><span class="cite">[<a href="#ref-3">3</a>]</span> Kuś ら (2019)：照明を走査する方式のハードウェアとソフトウェアをまとめた総説。</li>
+      <li><span class="cite">[<a href="#ref-4">4</a>]</span> Kim ら (2014)：参照光を物体光から作る、共通光路の変形。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="s3">
+  <h2>3. 方式 B：DMD で照明を走査 ＋ 干渉計</h2>
+  <div class="prose">
+    <p>方式 A のガルバノを、デジタルミラーデバイス (DMD) に置き換えた構成である (図 3)。DMD は、小さな鏡を 1 枚ずつ ON と OFF に切り替えられる素子で、プロジェクターに使われている <span class="cite">[<a href="#ref-5">5</a>]</span>。</p>
+    <ul>
+      <li><b>角度の作り方。</b> DMD に縞の模様を表示すると、DMD が回折格子になり、光が縞の向きと細かさで決まる向きに曲がる (<a href="fourier_optics.html">fourier_optics.html</a> の 2 節)。フーリエ面に絞りを置いて +1 次の光だけを通すと、縞を変えるたびに照明の角度が変わる。</li>
+      <li><b>2 値の模様の問題と対策。</b> DMD の鏡は ON か OFF しかとれないので、なめらかな正弦波の縞は出せない。2 値の縞からは余計な回折光が出て、像の質を下げる。鏡を高速に点滅させ、時間で平均して正弦波の縞を作る方法で、これを抑えられる <span class="cite">[<a href="#ref-6">6</a>]</span>。</li>
+    </ul>
+    <p><b>長所。</b> 可動部がなく、照明角の再現性が高い。模様の切り替えが kHz 級と速く、照明の向きを自由に選べる。複数の向きを同時に当てる照明や、構造化照明とも組み合わせられる。</p>
+    <p><b>短所。</b> +1 次だけを使うので、光の利用効率が低い。DMD の回折による角度と強度の誤差を校正する必要がある。位相の測り方は方式 A と同じなので、振動への弱さも同じである。</p>
+    <p><b>レンズの条件。</b> 結像側は方式 A と同じである。照明側では、DMD と集光対物の間のリレーの倍率を、DMD で作れる最も細かい縞が照明 NA 1.1 の角度になるように決める。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 270" role="img" aria-label="方式 B の照明側。レーザーの光を DMD に当て、DMD に表示した縞で光を回折させる。レンズで回折光をフーリエ面に集め、絞りで +1 次だけを通す。もう 1 枚のレンズで平行光に戻し、集光対物で試料に当てる。縞の間隔と向きを変えると、照明の角度が変わる。結像側は方式 A と同じである。">
+        <defs>
+          <pattern id="p3a" patternUnits="userSpaceOnUse" width="12" height="12"><rect x="0" y="0" width="6" height="12" class="f-fg" fill-opacity="0.55"/></pattern>
+          <pattern id="p3b" patternUnits="userSpaceOnUse" width="7" height="7"><rect x="0" y="0" width="3.5" height="7" class="f-fg" fill-opacity="0.55"/></pattern>
+          <pattern id="p3c" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)"><rect x="0" y="0" width="5" height="10" class="f-fg" fill-opacity="0.55"/></pattern>
+        </defs>
+        <!-- 光は左下から DMD へ、DMD から右へ進む -->
+        <rect class="box" x="20" y="175" width="80" height="30" rx="4"/>
+        <text x="60" y="195" text-anchor="middle" class="t-small">レーザー</text>
+        <line class="s-beam" x1="100" y1="185" x2="196" y2="118"/>
+        <rect class="box-key" x="196" y="80" width="12" height="70"/>
+        <!-- 回折光 (−1, 0, +1 次) -->
+        <line class="s-dash" x1="208" y1="115" x2="300" y2="95"/>
+        <line class="s-dash" x1="208" y1="115" x2="300" y2="115"/>
+        <line class="s-beam" x1="208" y1="115" x2="300" y2="135"/>
+        <ellipse class="optic" cx="300" cy="115" rx="6" ry="34"/>
+        <line class="s-dash" x1="300" y1="95" x2="400" y2="90"/>
+        <line class="s-dash" x1="300" y1="115" x2="400" y2="115"/>
+        <line class="s-beam" x1="300" y1="135" x2="400" y2="140"/>
+        <line class="s-det" x1="400" y1="60" x2="400" y2="130"/><line class="s-det" x1="400" y1="150" x2="400" y2="172"/>
+        <line class="s-beam" x1="400" y1="140" x2="500" y2="128"/>
+        <ellipse class="optic" cx="500" cy="115" rx="6" ry="34"/>
+        <line class="s-beam" x1="500" y1="128" x2="598" y2="122"/>
+        <path class="optic" d="M598,90 L622,102 L622,128 L598,140 Z"/>
+        <line class="s-beam" x1="622" y1="108" x2="650" y2="115"/>
+        <circle class="organoid" cx="650" cy="115" r="13"/>
+        <line class="s-beam" x1="663" y1="115" x2="710" y2="115"/>
+        <rect class="box" x="710" y="90" width="270" height="50" rx="6"/>
+        <text x="845" y="111" text-anchor="middle" class="t-small">結像側は方式 A と同じ</text>
+        <text x="845" y="129" text-anchor="middle" class="t-small t-muted">結像対物 → リレー → 参照光と干渉 → カメラ</text>
+        <g class="t-small" text-anchor="middle">
+          <text x="202" y="66">DMD</text><text x="300" y="66">レンズ</text><text x="400" y="48">フーリエ面の絞り</text>
+          <text x="500" y="66">レンズ</text><text x="610" y="78">集光対物</text><text x="650" y="150">試料</text>
+        </g>
+        <text x="412" y="146" class="t-small t-beam">+1 次だけ通す</text>
+        <text x="320" y="88" class="t-small t-muted">−1 次、0 次は止める</text>
+
+        <!-- DMD に表示する縞の例 -->
+        <text x="130" y="232" text-anchor="end" class="t-small">DMD に表示する縞：</text>
+        <rect x="140" y="212" width="36" height="36" fill="url(#p3a)" stroke="currentColor" stroke-width="1"/>
+        <rect x="190" y="212" width="36" height="36" fill="url(#p3b)" stroke="currentColor" stroke-width="1"/>
+        <rect x="240" y="212" width="36" height="36" fill="url(#p3c)" stroke="currentColor" stroke-width="1"/>
+        <text x="290" y="228" class="t-small t-muted">細かいほど照明が斜めになり、</text>
+        <text x="290" y="244" class="t-small t-muted">縞の向きで照明の向きが決まる</text>
+      </svg>
+    </div>
+    <figcaption><b>図 3　方式 B：DMD で照明の角度を作る。</b> DMD に縞を表示すると、DMD が回折格子として働く。レンズで回折光をフーリエ面に集め、絞りで +1 次 (実線) だけを通す。−1 次と 0 次 (破線) は止める。もう 1 枚のレンズで平行光に戻し、集光対物で試料に当てる。縞の間隔と向きを変えると、照明の角度と向きが変わる。結像側と位相の測り方は方式 A と同じである。</figcaption>
+  </figure>
+
+  <div class="refbox">
+    <p class="aside-title">方式 B の参考論文</p>
+    <ul>
+      <li><span class="cite">[<a href="#ref-5">5</a>]</span> Shin ら (2015)：DMD に 2 値の縞 (Lee ホログラム) を表示して照明の角度を作る方法。</li>
+      <li><span class="cite">[<a href="#ref-6">6</a>]</span> Lee ら (2017)：鏡を高速に点滅させて正弦波の縞を作り、2 値の縞による余計な回折光を除く方法。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="s4">
+  <h2>4. 方式 C：LED で照明 ＋ 強度だけで測る</h2>
+  <div class="prose">
+    <p>ふつうの明視野顕微鏡に、LED のリングやアレイを付けた構成である (図 4)。LED を 1 つずつ (または組み合わせて) 点灯し、照明の向きを変えながら強度の像だけを撮る。干渉計は使わない <span class="cite">[<a href="#ref-7">7</a>, <a href="#ref-8">8</a>]</span>。</p>
+    <ul>
+      <li><b>角度の作り方。</b> 試料から十分に離れた LED の光は、ほぼ平面波として試料に当たる。LED の位置が照明の向きを決める。リングの半径 r と高さ h から、照明 NA は r/√(r² + h²) になる。</li>
+      <li><b>位相の求め方。</b> 斜めの照明で撮った強度の像には、位相の情報が明暗として入る。これを計算で屈折率に戻す。1 回散乱を仮定した線形の方法 <span class="cite">[<a href="#ref-7">7</a>]</span> と、多重散乱を含む順モデル (多層の BPM や SSNP) で反復する方法 <span class="cite">[<a href="#ref-9">9</a>, <a href="#ref-10">10</a>]</span> がある。</li>
+      <li><b>照明 NA を対物の NA に合わせる。</b> LED の照明 NA を対物の NA にちょうど合わせると、少ない枚数で効率よく測れる。LED 8 個の像で、約 10 Hz の 3 次元撮影をした例がある <span class="cite">[<a href="#ref-7">7</a>]</span>。</li>
+    </ul>
+    <p><b>長所。</b> 干渉計が要らないので、安く組め、振動に強い。スペックルも出にくい。低倍率の対物と組み合わせると、広い視野を一度に撮れる <span class="cite">[<a href="#ref-8">8</a>]</span>。再構成のコードが公開されている例が多い <span class="cite">[<a href="#ref-7">7</a>, <a href="#ref-10">10</a>]</span>。</p>
+    <p><b>短所。</b> 位相を計算で求めるので、反復計算が必要になり、計算が重い。LED の位置のずれが再構成の誤差になるので、校正が要る <span class="cite">[<a href="#ref-7">7</a>]</span>。LED は大きさのある光源なので、部分的にコヒーレントな光として扱う必要がある。LED 1 個あたりの光が弱く、露光が長くなりやすい。照明 NA は LED の配置で決まり、高い NA を出すにはドーム状の配置かコンデンサーが要る。</p>
+    <p><b>レンズの条件。</b> 乾燥系 (空気中) の中程度の NA の対物を使う例が多い。高い分解能が要る場合は、水浸の対物と、LED の像を瞳に作るコンデンサーを組み合わせる。カメラの画素は、強度の像の帯域に合わせて、試料面で λ<sub>0</sub>/(2(NA<sub>照明</sub> + NA<sub>検出</sub>)) 以下にする (7.6 節)。オフアクシスのような搬送波が要らないので、方式 A より粗い画素で済む。</p>
+    <p><b>このプロジェクトでは。</b> Step 4b の反復再構成と相性がよい。採用する場合は、シミュレーションに「強度だけを測る」順モデルを足し、方式 A と比べる必要がある。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 330" role="img" aria-label="(a) 方式 C の構成。試料の上に LED のリングを置き、LED を順に点灯して、対物とチューブレンズでカメラに強度の像を作る。照明 NA はリングの半径と高さで決まる。(b) 照明の向きを空間周波数の地図で見ると、LED は対物の瞳の縁に並ぶ。LED 1 個で測れる範囲は、その LED を中心とする瞳の大きさの円で、合わせると瞳の 2 倍の範囲になる。">
+        <!-- (a) 横から見た構成。光は上から下へ進む -->
+        <text x="20" y="24" class="t-bold">(a) LED リングで照明する</text>
+        <line class="s-line" x1="120" y1="55" x2="380" y2="55"/>
+        <circle class="f-beam" cx="150" cy="55" r="6"/><circle class="f-beam" cx="350" cy="55" r="6"/>
+        <circle class="f-muted" cx="200" cy="55" r="4"/><circle class="f-muted" cx="300" cy="55" r="4"/>
+        <line class="s-beam" x1="150" y1="55" x2="250" y2="155"/>
+        <line class="s-dash" x1="350" y1="55" x2="250" y2="155"/>
+        <line class="s-thin" x1="190" y1="162" x2="310" y2="162"/>
+        <circle class="organoid" cx="250" cy="150" r="11"/>
+        <line class="s-beam" x1="250" y1="161" x2="262" y2="176"/>
+        <path class="optic" d="M238,176 L262,176 L282,210 L218,210 Z"/>
+        <line class="s-thin" x1="250" y1="210" x2="250" y2="244"/>
+        <ellipse class="optic" cx="250" cy="250" rx="34" ry="6"/>
+        <line class="s-thin" x1="250" y1="256" x2="250" y2="292"/>
+        <line class="s-det" x1="205" y1="298" x2="295" y2="298"/>
+        <!-- 寸法 -->
+        <path class="s-thin" d="M150,40 L150,34 L250,34 L250,40"/>
+        <text x="200" y="30" text-anchor="middle" class="t-small t-mono">r</text>
+        <path class="s-thin" d="M400,55 L406,55 L406,150 L400,150"/>
+        <text x="412" y="106" class="t-small t-mono">h</text>
+        <g class="t-small">
+          <text x="390" y="50">LED リング</text>
+          <text x="318" y="155">試料 (ディッシュ)</text>
+          <text x="292" y="200">対物 (乾燥系が多い)</text>
+          <text x="292" y="254">チューブレンズ</text>
+          <text x="305" y="302">カメラ (強度だけ)</text>
+        </g>
+        <text x="20" y="120" class="t-small t-mono">照明 NA</text>
+        <text x="20" y="136" class="t-small t-mono">= r / √(r² + h²)</text>
+        <text x="20" y="152" class="t-small t-muted">(図では 0.71)</text>
+
+        <!-- (b) 空間周波数の地図。瞳の半径 90 px、LED 8 個を瞳の縁に置く -->
+        <text x="520" y="24" class="t-bold">(b) 照明 NA を対物の NA に合わせる</text>
+        <circle class="f-out" cx="750" cy="175" r="90"/>
+        <circle class="s-dash" cx="750" cy="175" r="180"/>
+        <circle class="s-sim" style="stroke-dasharray:4 3" cx="840" cy="175" r="90"/>
+        <g class="f-beam">
+          <circle cx="840" cy="175" r="5"/><circle cx="813.6" cy="111.4" r="5"/><circle cx="750" cy="85" r="5"/><circle cx="686.4" cy="111.4" r="5"/>
+          <circle cx="660" cy="175" r="5"/><circle cx="686.4" cy="238.6" r="5"/><circle cx="750" cy="265" r="5"/><circle cx="813.6" cy="238.6" r="5"/>
+        </g>
+        <circle class="f-fg" cx="750" cy="175" r="3"/>
+        <g class="t-small">
+          <text x="750" y="198" text-anchor="middle">対物の瞳 (NA)</text>
+          <text x="860" y="150" class="t-sim">LED 1 個で</text>
+          <text x="860" y="166" class="t-sim">測れる範囲</text>
+          <text x="890" y="300" text-anchor="middle" class="t-muted">合わせると半径 2NA</text>
+        </g>
+        <text x="750" y="320" text-anchor="middle" class="t-small t-muted">緑の点：LED の照明の向き (瞳の縁に並べる)</text>
+      </svg>
+    </div>
+    <figcaption><b>図 4　方式 C：LED リングで照明し、強度の像だけを撮る。</b>
+      <br>(a) 光は上から下へ進む。LED を 1 つずつ点灯すると、照明の向きが変わる。照明 NA は、リングの半径 r と高さ h で決まる。図は r = h で描いたので、照明 NA は 0.71 である。
+      <br>(b) 照明の向きを、空間周波数の地図 (<a href="fourier_optics.html">fourier_optics.html</a> の図 7 と同じもの) で見た。LED を瞳の縁に並べる (照明 NA = 検出 NA) と、LED 1 個で測れる範囲 (青の破線) が瞳の外側まで広がり、全部を合わせると半径が瞳の 2 倍になる。少ない LED で効率よく測れる理由である <span class="cite">[<a href="#ref-7">7</a>]</span>。</figcaption>
+  </figure>
+
+  <div class="refbox">
+    <p class="aside-title">方式 C の参考論文</p>
+    <ul>
+      <li><span class="cite">[<a href="#ref-7">7</a>]</span> Li ら (2019)：LED 24 個のリングで照明 NA を対物 NA に合わせ、8 枚の強度像から約 10 Hz で 3 次元の屈折率を再構成。LED の位置の自己校正。コード公開。</li>
+      <li><span class="cite">[<a href="#ref-8">8</a>]</span> Horstmeyer ら (2016)：LED アレイとフーリエ・タイコグラフィーによる回折トモグラフィ。低倍率の対物で広い視野。</li>
+      <li><span class="cite">[<a href="#ref-9">9</a>]</span> Chowdhury ら (2019)：強度の像から、多層のモデルで多重散乱する厚い試料を再構成。</li>
+      <li><span class="cite">[<a href="#ref-10">10</a>]</span> Zhu ら (2022)：SSNP (非近軸の多重散乱モデル) で強度の像から再構成。コード公開 (github.com/bu-cisl/SSNP-IDT)。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="s5">
+  <h2>5. 方式 D：低コヒーレンス光で焦点を走査</h2>
+  <div class="prose">
+    <p>LED などコヒーレンスの低い光で照明し、照明のパターン (コンデンサーの瞳の上での光の分布) を工夫したうえで、焦点を z 方向に動かしながら強度の像を積み重ねる構成である (図 5)。「低コヒーレンス・ホロトモグラフィー」とも呼ばれる <span class="cite">[<a href="#ref-11">11</a>, <a href="#ref-12">12</a>]</span>。</p>
+    <ul>
+      <li><b>角度の作り方。</b> 照明の向きを 1 つずつ変える代わりに、多くの向きの光を同時に当てる。向きの情報は、焦点をずらしたときの像の変わり方に入る。照明のパターン (片側だけ、輪の形など) を変えて数組の z の積み重ねを撮ると、位相の情報を取り出しやすくなる。</li>
+      <li><b>屈折率の求め方。</b> 部分的にコヒーレントな結像の伝達関数を計算しておき、z の積み重ねを 3 次元の逆たたみ込みで屈折率に戻す。</li>
+      <li><b>オルガノイドでの実績。</b> 市販装置 (Tomocube HT-X1) で、マトリゲル中の小腸オルガノイドを 1 時間ごとに 120 時間撮り続けた例がある <span class="cite">[<a href="#ref-13">13</a>]</span>。視野は 160 µm 角で、オルガノイド全体は張り合わせで撮っている。</li>
+    </ul>
+    <p><b>長所。</b> スペックルが出ず、像がきれいである。干渉計がなく、振動に強い。厚い試料に強く、張り合わせで広い範囲を撮れる。厚さ約 200 µm の組織切片を、2 mm × 1.75 mm の範囲で撮った例がある <span class="cite">[<a href="#ref-12">12</a>]</span>。</p>
+    <p><b>短所。</b> 焦点の走査に時間がかかり、速い動きは撮れない。屈折率の値の正確さは、伝達関数の校正に左右される。結像のモデルが方式 A と違うので、シミュレーションには部分コヒーレントの順モデルが必要になる。自作は難しく、市販品は高価である。</p>
+    <p><b>レンズの条件。</b> 照明側にも NA の高いコンデンサーが要る (照明 NA が分解能を決める)。焦点の走査には、ピエゾなどの精密な z 駆動が要る。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 260" role="img" aria-label="(a) 方式 D の構成。LED の光を照明パターンの素子で整え、コンデンサーで試料に当てる。焦点を z 方向に動かしながら、対物とチューブレンズでカメラに強度の像を撮る。(b) z の位置を変えた像の積み重ねを、3 次元の逆たたみ込みで屈折率に戻す。">
+        <defs>
+          <marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- (a) 構成。光は左から右へ進む -->
+        <text x="20" y="24" class="t-bold">(a) 低コヒーレンス光で照明し、焦点を走査する</text>
+        <rect class="box" x="20" y="100" width="70" height="30" rx="4"/>
+        <text x="55" y="120" text-anchor="middle" class="t-small">LED</text>
+        <line class="s-beam" x1="90" y1="115" x2="140" y2="115"/>
+        <rect class="box-key" x="140" y="85" width="14" height="60"/>
+        <line class="s-beam" x1="154" y1="115" x2="218" y2="115"/>
+        <path class="optic" d="M218,85 L242,97 L242,133 L218,145 Z"/>
+        <line class="s-beam" x1="242" y1="100" x2="270" y2="115"/><line class="s-beam" x1="242" y1="115" x2="270" y2="115"/><line class="s-beam" x1="242" y1="130" x2="270" y2="115"/>
+        <circle class="organoid" cx="270" cy="115" r="13"/>
+        <path class="optic" d="M298,97 L322,85 L322,145 L298,133 Z"/>
+        <line class="s-beam" x1="322" y1="115" x2="400" y2="115"/>
+        <ellipse class="optic" cx="400" cy="115" rx="6" ry="28"/>
+        <line class="s-beam" x1="406" y1="115" x2="480" y2="115"/>
+        <line class="s-det" x1="480" y1="88" x2="480" y2="142"/>
+        <line class="s-line" x1="310" y1="160" x2="310" y2="200" marker-start="url(#m5)" marker-end="url(#m5)"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="147" y="72">照明パターン</text><text x="147" y="166">(DMD、液晶など)</text>
+          <text x="230" y="72">コンデンサー</text><text x="270" y="152">試料</text>
+          <text x="310" y="72">対物</text><text x="400" y="72">チューブレンズ</text><text x="480" y="72">カメラ</text>
+        </g>
+        <text x="320" y="186" class="t-small">焦点を z 方向に走査 (ピエゾ)</text>
+
+        <!-- (b) z の積み重ね -->
+        <text x="560" y="24" class="t-bold">(b) z の積み重ねから屈折率へ</text>
+        <rect class="box" x="600" y="140" width="70" height="70"/>
+        <rect class="box" x="615" y="120" width="70" height="70"/>
+        <rect class="box" x="630" y="100" width="70" height="70"/>
+        <rect class="box" x="645" y="80" width="70" height="70"/>
+        <circle class="organoid" cx="680" cy="115" r="22" fill-opacity="0.6"/>
+        <text x="660" y="232" text-anchor="middle" class="t-small">z をずらした強度の像</text>
+        <line class="s-line" x1="730" y1="145" x2="790" y2="145" marker-end="url(#m5)"/>
+        <rect class="box-key" x="795" y="118" width="180" height="54" rx="6"/>
+        <text x="885" y="140" text-anchor="middle" class="t-small">3 次元の逆たたみ込み</text>
+        <text x="885" y="158" text-anchor="middle" class="t-small t-muted">(部分コヒーレントの伝達関数)</text>
+        <text x="885" y="200" text-anchor="middle" class="t-small">→ 屈折率の 3 次元分布</text>
+      </svg>
+    </div>
+    <figcaption><b>図 5　方式 D：低コヒーレンス光で焦点を走査する。</b>
+      <br>(a) 光は左から右へ進む。LED の光の分布を照明パターンの素子で整えて、コンデンサーで試料に当てる。多くの向きの光が同時に当たる。焦点 (対物か試料) を z 方向に動かしながら、強度の像を撮る。
+      <br>(b) z をずらした像の積み重ねを、部分的にコヒーレントな結像の伝達関数で逆たたみ込みして、屈折率の 3 次元分布に戻す。</figcaption>
+  </figure>
+
+  <div class="refbox">
+    <p class="aside-title">方式 D の参考論文</p>
+    <ul>
+      <li><span class="cite">[<a href="#ref-11">11</a>]</span> Soto ら (2017)：部分的にコヒーレントな光の顕微鏡で、焦点の走査から定量的な 3 次元屈折率を求める方法。</li>
+      <li><span class="cite">[<a href="#ref-12">12</a>]</span> Hugonnet ら (2021)：厚い組織切片を、広い範囲で細胞内の分解能で撮影 (2 mm × 1.75 mm × 0.2 mm、分解能 170 nm × 170 nm × 1400 nm)。</li>
+      <li><span class="cite">[<a href="#ref-13">13</a>]</span> Lee ら (2024)：市販の低コヒーレンス装置で、生きた小腸オルガノイドを 120 時間撮影。著者の一部は製造元と利害関係がある。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="s6">
+  <h2>6. 方式 E：試料の回転、方式 F：その他</h2>
+  <div class="prose">
+    <p><b>方式 E：試料を回す。</b> 照明と検出は固定したまま、試料を回転させて向きを変える (図 6a)。回し方には、ガラス管や微小なピペットに入れて回す方法 <span class="cite">[<a href="#ref-14">14</a>]</span>、光ピンセットで浮いた細胞を回す方法 <span class="cite">[<a href="#ref-15">15</a>]</span>、流路の中を流れる細胞が転がるのを利用する方法 <span class="cite">[<a href="#ref-16">16</a>]</span> がある。</p>
+    <ul>
+      <li><b>長所。</b> 全周から見られるので、ミッシングコーンがなくなり、z 方向の分解能が上がる (<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の 5 節)。検出の NA はそのまま使える。流路を使うと、多くの試料を続けて測れる。</li>
+      <li><b>短所。</b> マトリゲルに包埋したオルガノイドを回すのは難しい。回転の軸と角度を、画像から推定する必要がある。回転中の変形も誤差になる。</li>
+    </ul>
+    <p><b>方式 F：その他。</b></p>
+    <ul>
+      <li><b>レンズを使わない方法。</b> 試料をセンサーのすぐ上に置き、いくつかの向きの LED で影 (インライン・ホログラム) を撮る (図 6b)。視野がセンサーの大きさ (数十 mm²) まで広がるが、分解能は低い <span class="cite">[<a href="#ref-17">17</a>]</span>。</li>
+      <li><b>波長を変える方法。</b> 照明の向きを固定して波長を変えると、エワルド球の大きさが変わり、別の範囲の縞が測れる。可動部はないが、測れる範囲は狭く、屈折率の波長分散も効いてくる。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="(a) 方式 E。照明と対物は固定し、ガラス管に入れた試料や、光ピンセットで捕まえた細胞を回転させる。(b) 方式 F のレンズを使わない方法。試料をセンサーのすぐ上に置き、いくつかの向きの LED で影を撮る。">
+        <defs>
+          <marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- (a) 試料の回転 -->
+        <text x="20" y="24" class="t-bold">(a) 方式 E：試料を回す</text>
+        <line class="s-beam" x1="40" y1="130" x2="200" y2="130"/>
+        <rect class="optic" x="200" y="104" width="120" height="52" rx="26"/>
+        <circle class="organoid" cx="260" cy="130" r="18"/>
+        <path class="s-sim" d="M232,96 A40,40 0 0,1 296,104" marker-end="url(#m6)"/>
+        <line class="s-beam" x1="320" y1="130" x2="360" y2="130"/>
+        <path class="optic" d="M360,112 L384,100 L384,160 L360,148 Z"/>
+        <line class="s-beam" x1="384" y1="130" x2="440" y2="130"/>
+        <line class="s-det" x1="440" y1="104" x2="440" y2="156"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="80" y="118">照明 (固定)</text><text x="260" y="180">ガラス管の中の試料</text>
+          <text x="372" y="90">対物</text><text x="440" y="90">カメラ</text>
+        </g>
+        <text x="300" y="80" class="t-small t-sim">回転</text>
+        <text x="40" y="215" class="t-small t-muted">ほかの回し方：光ピンセット、流路の中で転がす</text>
+
+        <!-- (b) レンズを使わない方法 -->
+        <text x="540" y="24" class="t-bold">(b) 方式 F：レンズを使わない</text>
+        <circle class="f-beam" cx="640" cy="50" r="6"/><circle class="f-beam" cx="740" cy="50" r="6"/><circle class="f-beam" cx="840" cy="50" r="6"/>
+        <line class="s-dash" x1="640" y1="50" x2="735" y2="150"/>
+        <line class="s-beam" x1="740" y1="50" x2="740" y2="150"/>
+        <line class="s-dash" x1="840" y1="50" x2="745" y2="150"/>
+        <circle class="organoid" cx="740" cy="160" r="10"/>
+        <line class="s-thin" x1="620" y1="172" x2="860" y2="172"/>
+        <line class="s-det" x1="620" y1="182" x2="860" y2="182"/>
+        <g class="t-small">
+          <text x="860" y="54">LED (向きを変える)</text>
+          <text x="760" y="160">試料</text>
+          <text x="870" y="186">センサー (数 mm 角)</text>
+        </g>
+        <text x="540" y="215" class="t-small t-muted">視野は広いが、分解能は低い</text>
+      </svg>
+    </div>
+    <figcaption><b>図 6　方式 E と方式 F。</b>
+      <br>(a) 方式 E では、照明と対物を固定したまま、試料を回して見る向きを変える。図はガラス管に入れて回す例である。
+      <br>(b) 方式 F のうちレンズを使わない方法では、試料をセンサーのすぐ上に置き、LED の向きを変えて影を撮る。</figcaption>
+  </figure>
+
+  <div class="refbox">
+    <p class="aside-title">方式 E と F の参考論文</p>
+    <ul>
+      <li><span class="cite">[<a href="#ref-14">14</a>]</span> Charrière ら (2006)：試料を回転させて、デジタル・ホログラフィック顕微鏡で細胞の屈折率を再構成。</li>
+      <li><span class="cite">[<a href="#ref-15">15</a>]</span> Habaza ら (2015)：ホログラフィック光ピンセットで、浮いた細胞を 180° 回転。</li>
+      <li><span class="cite">[<a href="#ref-16">16</a>]</span> Merola ら (2017)：流路の中を転がる細胞を撮る、トモグラフィック・フローサイトメトリー。</li>
+      <li><span class="cite">[<a href="#ref-17">17</a>]</span> Isikman ら (2011)：レンズを使わない、チップ上の広い体積の光トモグラフィ顕微鏡。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="s7">
+  <h2>7. レンズの条件</h2>
+  <div class="prose">
+    <p>方式 A、B、E では、試料を上下から 2 本の対物 (照明側の集光対物と、結像側の対物) で挟む。方式 C と D でも、結像側の対物と照明側のコンデンサーが要る。ここでは、これらのレンズに求められる条件を、項目ごとにまとめる。</p>
+
+    <h3 id="s7-1">7.1 NA：分解能を決める</h3>
+    <p>横の分解能 (見える最も細かい縞の間隔) は λ<sub>0</sub>/(NA<sub>照明</sub> + NA<sub>検出</sub>) で決まる (<a href="fourier_optics.html">fourier_optics.html</a> の 5 節)。照明側の NA も同じだけ効くので、コンデンサーにも NA の高いレンズが要る。z 方向の分解能は、NA が下がると急に悪くなる。目安は λ<sub>0</sub>/(n − √(n² − NA²)) で、ミッシングコーンがあるので、実際はこれより悪い。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>照明 NA / 検出 NA</th><th>横の分解能の目安 (532 nm)</th><th>z 方向の分解能の目安 (532 nm、検出 NA で計算)</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><td>1.1 / 1.2 (水浸)</td><td>0.23 µm</td><td>0.71 µm</td><td>シミュレーションの条件。直径 100 µm まで</td></tr>
+        <tr><td>1.0 / 1.1 (水浸、作動距離の長い対物)</td><td>0.25 µm</td><td>0.92 µm</td><td>直径 500 µm に向けた候補</td></tr>
+        <tr><td>0.8 / 0.8</td><td>0.33 µm</td><td>2.0 µm</td><td>視野と作動距離を優先する場合</td></tr>
+        <tr><td>0.6 / 0.65 (乾燥系、LED)</td><td>0.43 µm</td><td>(空気中の対物では別の計算)</td><td>方式 C の典型</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h3 id="s7-2">7.2 浸液：試料の屈折率に合わせる</h3>
+    <ul>
+      <li><b>水浸を基本にする。</b> 培地とマトリゲルの屈折率は約 1.337 である。浸液の屈折率が試料と違うと、深い所を見るほど球面収差が大きくなる。</li>
+      <li><b>油浸は深い所に向かない。</b> 油 (1.518) とは差が大きく、数十 µm より深い所では像が崩れる。カバーガラスのすぐ上の薄い細胞向けである。</li>
+      <li><b>シリコーン浸 (約 1.40) は中間。</b> 水浸より NA と作動距離の組み合わせの選択肢が増えるが、水との差による収差が少し残る。</li>
+      <li><b>カバーガラスの補正。</b> 補正環で、カバーガラスの厚さ (#1.5H、0.17 mm) と温度に合わせる。カバーガラスを使わない浸漬型の対物は作動距離が長いが、上からディッシュに入れる形になる。</li>
+    </ul>
+
+    <h3 id="s7-3">7.3 作動距離と視野：試料の大きさで決まる</h3>
+    <ul>
+      <li><b>作動距離。</b> 2 本の対物の焦点を試料の中心に合わせるので、それぞれ「カバーガラスの内側から試料の中心まで」以上の作動距離が要る (図 7a)。直径 100 µm なら 0.1 mm 程度で足りるが、500 µm では中心まで 0.25 mm 以上あり、包埋の余裕を含めて 0.5 mm 以上を目安にする。</li>
+      <li><b>視野。</b> 焦点から離れた面の光は、焦点面の上で斜めに広がって見える。試料のどの面から出た光も全部カメラに入れるには、視野の幅を D(1 + tanθ) 以上にする必要がある (図 7b)。θ は検出側の最大の角度 (水中で sinθ = NA/1.337) である。視野が足りないと、焦点から離れた面の細部が欠ける (theory.html の 0 節)。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 290" role="img" aria-label="(a) 2 本の対物で試料を上下から挟む配置。焦点面は試料の中心にあり、それぞれの対物の作動距離は、カバーガラスから試料の中心までの距離より長くなければならない。(b) 焦点から最も離れた面の点から出た斜めの光は、焦点面の上で R·tanθ だけ横に広がるので、必要な視野の幅は D(1 + tanθ) になる。">
+        <!-- (a) 作動距離 -->
+        <text x="20" y="24" class="t-bold">(a) 2 本の対物で挟む：作動距離</text>
+        <path class="optic" d="M210,36 L290,36 L270,84 L230,84 Z"/>
+        <rect x="150" y="96" width="200" height="108" style="fill:var(--medium)"/>
+        <rect class="f-out" x="150" y="90" width="200" height="6"/>
+        <rect class="f-out" x="150" y="204" width="200" height="6"/>
+        <circle class="organoid" cx="250" cy="150" r="50"/>
+        <path class="optic" d="M230,222 L270,222 L290,270 L210,270 Z"/>
+        <line class="s-dash" x1="140" y1="150" x2="360" y2="150"/>
+        <g class="s-thin">
+          <path d="M374,84 L382,84 L382,150 L374,150"/><path d="M374,150 L382,150 L382,222 L374,222"/>
+          <path d="M136,100 L128,100 L128,200 L136,200"/>
+        </g>
+        <g class="t-small">
+          <text x="300" y="60">集光対物 (照明側)</text>
+          <text x="300" y="262">結像対物 (検出側)</text>
+          <text x="390" y="121">作動距離 (上)</text>
+          <text x="390" y="190">作動距離 (下)</text>
+          <text x="118" y="154" text-anchor="end" class="t-mono">D</text>
+          <text x="250" y="144" text-anchor="middle" class="t-muted">焦点面 (中心)</text>
+          <text x="360" y="100" class="t-muted">カバーガラス</text>
+        </g>
+        <text x="20" y="284" class="t-small t-muted">作動距離 ≥ カバーガラスの内側から試料の中心まで (+ 余裕)</text>
+
+        <!-- (b) 視野。R = 70 px、θ は NA 1.2 の水中の角度 (tanθ = 2.03) -->
+        <text x="520" y="24" class="t-bold">(b) 焦点から離れた面の光：視野</text>
+        <line class="s-dash" x1="530" y1="150" x2="970" y2="150"/>
+        <circle class="organoid" cx="750" cy="150" r="70" fill-opacity="0.6"/>
+        <circle class="f-fg" cx="750" cy="220" r="4"/>
+        <line class="s-beam" x1="750" y1="220" x2="607.6" y2="150"/>
+        <line class="s-beam" x1="750" y1="220" x2="892.4" y2="150"/>
+        <path class="s-thin" d="M537.6,108 L537.6,100 L962.4,100 L962.4,108"/>
+        <path class="s-thin" d="M750,172 L750,178 L892.4,178 L892.4,172"/>
+        <line class="s-thin" x1="750" y1="150" x2="820" y2="150"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="750" y="92">必要な視野の幅 ≈ D(1 + tanθ)</text>
+          <text x="821" y="194" class="t-mono">R·tanθ</text>
+          <text x="785" y="144" class="t-mono">R</text>
+          <text x="750" y="244">焦点から最も離れた面の点</text>
+          <text x="750" y="268" class="t-muted">(R = D/2、θ は検出側の最大の角度)</text>
+        </g>
+        <text x="540" y="144" class="t-small t-muted">焦点面</text>
+      </svg>
+    </div>
+    <figcaption><b>図 7　作動距離と視野の条件。</b>
+      <br>(a) 試料を上下のカバーガラスで挟み、2 本の対物の焦点を試料の中心に合わせる。どちらの対物にも、カバーガラスの内側から試料の中心までより長い作動距離が要る。
+      <br>(b) 焦点面から R (= D/2) 離れた点の光は、検出側の最大の角度 θ で焦点面まで進むと、R·tanθ だけ横に広がって見える。試料の端の点も含めると、必要な視野の幅は D + D·tanθ = D(1 + tanθ) になる。図は NA 1.2 (水中で θ = 63.8°、tanθ = 2.03) の角度で描いた。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s7-4">7.4 視野の数値：NA を上げるほど広い視野が要る</h3>
+    <p>図 7b の条件 D(1 + tanθ) を、検出 NA ごとに計算したのが図 8 である。NA 1.2 では試料の直径の約 3 倍の視野が要る。直径 100 µm なら 303 µm、500 µm なら 1.5 mm になる。対物が像を作れる範囲 (視野数 FN ÷ 倍率) と、カメラの視野 (画素数 × 試料面での画素の大きさ) の両方が、これを満たす必要がある。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 310" role="img" aria-label="必要な視野の幅を試料の直径で割った値を、検出 NA に対して描いたグラフ。NA 0.8 で 1.75 倍、NA 1.1 で 2.45 倍、NA 1.2 で 3.03 倍で、NA が 1.2 を超えると急に大きくなる。">
+        <!-- x = 80 + (NA − 0.3)·800、y = 260 − (倍率 − 1)·60。倍率 = 1 + tanθ、sinθ = NA/1.337 -->
+        <g class="s-thin">
+          <line x1="80" y1="260" x2="860" y2="260"/><line x1="80" y1="260" x2="80" y2="80"/>
+          <line x1="160" y1="260" x2="160" y2="266"/><line x1="320" y1="260" x2="320" y2="266"/><line x1="480" y1="260" x2="480" y2="266"/>
+          <line x1="640" y1="260" x2="640" y2="266"/><line x1="800" y1="260" x2="800" y2="266"/>
+          <line x1="74" y1="200" x2="80" y2="200"/><line x1="74" y1="140" x2="80" y2="140"/><line x1="74" y1="80" x2="80" y2="80"/>
+        </g>
+        <g class="s-dash" style="stroke-opacity:0.5">
+          <line x1="80" y1="200" x2="860" y2="200"/><line x1="80" y1="140" x2="860" y2="140"/>
+        </g>
+        <g class="t-small t-mono t-muted" text-anchor="middle">
+          <text x="160" y="280">0.4</text><text x="320" y="280">0.6</text><text x="480" y="280">0.8</text><text x="640" y="280">1.0</text><text x="800" y="280">1.2</text>
+        </g>
+        <g class="t-small t-mono t-muted" text-anchor="end">
+          <text x="70" y="264">1</text><text x="70" y="204">2</text><text x="70" y="144">3</text><text x="70" y="84">4</text>
+        </g>
+        <text x="470" y="302" text-anchor="middle" class="t-small t-muted">検出 NA (水中、n = 1.337)</text>
+        <text transform="translate(34,170) rotate(-90)" text-anchor="middle" class="t-small t-muted">必要な視野 ÷ 試料の直径</text>
+        <polyline class="s-sim" style="stroke-width:2.2" points="80,246.2 160,241.4 240,235.8 320,229.9 400,223.1 480,215.2 560,205.4 640,192.4 720,173.2 800,137.9 840,102"/>
+        <g class="f-sim">
+          <circle cx="480" cy="215.2" r="5"/><circle cx="720" cy="173.2" r="5"/><circle cx="800" cy="137.9" r="5"/>
+        </g>
+        <g class="t-small">
+          <text x="470" y="236" text-anchor="end">NA 0.8：1.75 倍</text>
+          <text x="710" y="194" text-anchor="end">NA 1.1：2.45 倍</text>
+          <text x="790" y="128" text-anchor="end">NA 1.2：3.03 倍</text>
+        </g>
+        <text x="100" y="40" class="t-small">直径 100 µm → 175 µm (NA 0.8)、245 µm (1.1)、303 µm (1.2)</text>
+        <text x="100" y="58" class="t-small">直径 500 µm → 875 µm (NA 0.8)、1.23 mm (1.1)、1.52 mm (1.2)</text>
+      </svg>
+    </div>
+    <figcaption><b>図 8　必要な視野と検出 NA。</b> 縦軸は、試料のどの面から出た光もカメラに入れるのに必要な視野の幅を、試料の直径で割った値 1 + tanθ である。sinθ = NA/1.337 とした。NA が 1.2 に近づくと、斜めの光が大きく広がるので、必要な視野が急に大きくなる。上の 2 行は、直径 100 µm と 500 µm での必要な視野である。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s7-5">7.5 瞳の大きさ：照明系の寸法を決める</h3>
+    <ul>
+      <li>対物の焦点距離は f = (チューブレンズの焦点距離) ÷ 倍率である。Evident の対物はチューブレンズ 180 mm、Nikon は 200 mm が基準である。</li>
+      <li>瞳 (後側焦点面) の直径は 2f·NA である。60 倍、NA 1.2 (f = 3 mm) なら 7.2 mm になる。</li>
+      <li>照明 NA 1.1 を出すには、集光対物の瞳の中心から f·NA<sub>照明</sub> = 3.3 mm の所まで光を振る。ガルバノや DMD と瞳の間のリレーの倍率は、この寸法で決める (<a href="parts_list.md">parts_list.md</a> の 3.3 節)。</li>
+      <li>低倍率の対物は f が長く、瞳が大きい。たとえば 25 倍、NA 1.1 (f = 8 mm、チューブレンズ 200 mm) では、瞳の直径は 17.6 mm になる。ミラーやレンズの口径を大きくする必要がある。</li>
+    </ul>
+
+    <h3 id="s7-6">7.6 カメラの画素と倍率：標本化を決める</h3>
+    <ul>
+      <li><b>オフアクシスの干渉 (方式 A、B、E)。</b> 試料面での画素の大きさを p ≤ λ<sub>0</sub>/(6.24 NA<sub>検出</sub>) にする (theory.html の 7.3 節)。</li>
+      <li><b>強度だけで測る方式 (C、D)。</b> 強度の像の帯域は (NA<sub>照明</sub> + NA<sub>検出</sub>)/λ<sub>0</sub> なので、p ≤ λ<sub>0</sub>/(2(NA<sub>照明</sub> + NA<sub>検出</sub>)) でよい。</li>
+      <li><b>倍率。</b> 倍率は (カメラの画素) ÷ p 以上にする。必要な画素数は (必要な視野) ÷ p である。</li>
+    </ul>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>条件</th><th>試料面の画素 p</th><th>倍率 (カメラ画素 3.45 µm)</th><th>必要な視野</th><th>必要な画素数 (1 辺)</th></tr></thead>
+      <tbody>
+        <tr><td>直径 100 µm、オフアクシス、検出 NA 1.2</td><td>≤ 71 nm</td><td>≥ 49 倍</td><td>303 µm</td><td>約 4300</td></tr>
+        <tr><td>直径 100 µm、強度だけ、NA 1.1 + 1.2</td><td>≤ 116 nm</td><td>≥ 30 倍</td><td>303 µm</td><td>約 2600</td></tr>
+        <tr><td>直径 500 µm、オフアクシス、検出 NA 1.1</td><td>≤ 78 nm</td><td>≥ 45 倍</td><td>1.23 mm</td><td>約 15800</td></tr>
+        <tr><td>直径 500 µm、強度だけ、NA 1.0 + 1.1</td><td>≤ 127 nm</td><td>≥ 27 倍</td><td>1.23 mm</td><td>約 9700</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p>直径 500 µm では、1 台のカメラで足りる画素数 (4000〜5000 程度) を大きく超える。視野を張り合わせる、NA を下げる、波長を長くする (p が波長に比例して大きくなる。8 節) のいずれかが必要になる。今の部材案 (2048 画素、視野 135 µm) は、直径 100 µm でも、焦点から離れた面の光の一部を取りこぼす。</p>
+
+    <h3 id="s7-7">7.7 対物の候補</h3>
+    <p>照明側と結像側に、同じ型の対物を 2 本使うのが簡単である。仕様は、「確認」の列に Web 確認とあるもの以外は記憶によるので、選ぶ前に確かめること。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>型番</th><th>浸液</th><th>倍率 / NA</th><th>作動距離</th><th>向く用途</th><th>確認</th></tr></thead>
+      <tbody>
+        <tr><td>Evident UPLSAPO60XW</td><td>水</td><td>60× / 1.2</td><td>0.28 mm</td><td>直径 100 µm まで。シミュレーションの条件どおり</td><td><span class="tag web">Web 確認</span></td></tr>
+        <tr><td>Evident LUMFLN60XW</td><td>水</td><td>60× / 1.1</td><td>1.5 mm</td><td>直径 500 µm に向けた候補。作動距離が長い</td><td><span class="tag web">Web 確認</span></td></tr>
+        <tr><td>Evident UPLSAPO30XS</td><td>シリコーン</td><td>30× / 1.05</td><td>約 0.8 mm</td><td>視野と NA の中間</td><td><span class="tag">要確認</span></td></tr>
+        <tr><td>Nikon CFI75 Apochromat 25XC W</td><td>水</td><td>25× / 1.10</td><td>約 2 mm</td><td>広い視野と高い NA。瞳が大きい</td><td><span class="tag">要確認</span></td></tr>
+        <tr><td>Evident XLUMPLFLN20XW</td><td>水 (浸漬)</td><td>20× / 1.0</td><td>約 2 mm</td><td>広い視野。カバーガラスなしで上から使う</td><td><span class="tag">要確認</span></td></tr>
+        <tr><td>乾燥系 20〜40 倍、NA 0.5〜0.75</td><td>空気</td><td>—</td><td>—</td><td>方式 C の LED 照明</td><td><span class="tag">仕様のみ</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h3 id="s7-8">7.8 照明の角度と NA</h3>
+    <p>照明の角度は、NA に直して対物の NA と比べる。照明の NA は、培地の中での光の傾き θ を使って NA<sub>照明</sub> = n<sub>m</sub> sinθ と書く。</p>
+    <ul>
+      <li><b>どの層で数えても同じ。</b> 平らな境界 (空気、ガラス、水) を通っても n sinθ は変わらない (スネルの法則)。NA は、培地の屈折率 (1.337) を超えられない。NA が 1 を超える照明には、液浸の対物が要る。</li>
+      <li><b>瞳の上の位置で決まる。</b> 対物は正弦条件を満たすように作られているので、瞳 (後側焦点面) の上で光を集める位置 h と NA は比例する。h = f·NA である (図 9a)。7.5 節の「瞳の中心から 3.3 mm」は、この式で NA 1.1 にあたる。sinθ と tanθ の違いは、下の注にまとめた。</li>
+    </ul>
+    <p><b>守るべき条件：NA<sub>照明</sub> ≤ NA<sub>検出</sub>。</b></p>
+    <ul>
+      <li><b>ホログラフィー (方式 A、B、E)。</b> 試料を通り抜けた照明光 (0 次光) が、検出側の瞳に入る必要がある (図 9b)。入らないと、比 u/u<sub>in</sub> が作れず、Rytov の位相が求まらない。瞳の縁では収差と光量の低下があるので、NA<sub>照明</sub> ≈ 0.9 × NA<sub>検出</sub> を目安にする。今回の 1.1/1.2 = 0.92 がこれにあたる。</li>
+      <li><b>強度だけで測る方式 (方式 C)。</b> NA<sub>照明</sub> ≤ NA<sub>検出</sub> は明視野で、IDT はこの範囲を使う。NA<sub>照明</sub> &gt; NA<sub>検出</sub> は暗視野で、照明光は入らず散乱光だけが写る。フーリエ・タイコグラフィはこれで高い周波数を集めるが、明視野より再構成が難しい。</li>
+      <li><b>照明側のレンズ。</b> NA<sub>照明</sub> ≤ NA<sub>集光</sub> である。集光対物にも NA の高い対物が要る (7.1 節)。</li>
+    </ul>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">注：瞳の上の位置は h = f·n<sub>m</sub>·sinθ (tanθ ではない)</p>
+    <ul>
+      <li><b>正弦条件。</b> 顕微鏡の対物は、焦点の近くの点でもコマ収差が出ないように (アプラナート)、h = f·n<sub>m</sub>·sinθ = f·NA を満たすよう設計されている。f = f<sub>TL</sub>/M は空気中で定義した焦点距離なので、液浸では n<sub>m</sub> が掛かる。h = f·sinθ と書くと n<sub>m</sub> が抜ける。</li>
+      <li><b>tanθ は薄いレンズの近似。</b> h = f·tanθ は、レンズを 1 枚の薄い面とみなしたときの関係で、角度が小さければ sinθ と同じになる。NA の高い対物では差が大きい。f = 3 mm、照明 NA 1.1 (水中 55.3°) では、f·NA = 3.3 mm、f·tanθ = 4.3 mm、f·n<sub>m</sub>·tanθ = 5.8 mm になる。tanθ の式では NA 1.2 の瞳 (半径 3.6 mm) の外にはみ出し、NA 1.2 の対物で NA 1.1 の照明が作れないことになってしまう。メーカーが示す瞳の直径 2·NA·f<sub>TL</sub>/M も、正弦条件から出たものである。</li>
+      <li><b>ODT では都合がよい。</b> h/f = n<sub>m</sub> sinθ = k<sub>x</sub>/k<sub>0</sub> なので、瞳の面はそのまま横波数 (空間周波数) の面になる。瞳の上に等間隔に並べた照明は、K 空間でも横に等間隔に並ぶ。シミュレーション (step3_measurement.py) の照明も、k<sub>x</sub> = k<sub>0</sub>·NA で指定している。</li>
+      <li><b>tanθ を使う式との違い。</b> この資料の z·tanθ、WD·tanθ、Δz·tanθ は、試料側の媒質の中で光線が横に進む距離で、瞳の上の位置とは別の量である。ガルバノの振れ角 ρ/f<sub>L</sub> も本来は tan だが、1° 程度なので差はない。</li>
+      <li><b>実際の対物。</b> 正弦条件を満たすのは設計上の近似で、わずかなずれがあり得る。正確な h は、Zemax で実際の対物のデータを使って光線追跡し、確かめる。正弦条件は光学の教科書 (Born &amp; Wolf『Principles of Optics』など) に説明がある (記憶による紹介で、章は確かめていない)。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 350" role="img" aria-label="(a) 集光対物の瞳の上で光を集める位置 h が、試料の中での照明の角度 θ を決める。h = f·NA で、16°、33°、55° の照明は瞳の中心から 1.1、2.2、3.3 mm の位置にあたる。(b) 検出側の瞳の上で、49 方向の照明光の位置を描いた。いちばん外側の輪 (NA 1.1) も、検出の瞳 (NA 1.2) の内側にある。NA 1.3 の照明は瞳の外に出て、暗視野になる。">
+        <defs>
+          <marker id="m9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="f-beam" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- (a) 瞳の上の位置と照明の角度。参照球の半径 150 px、h = 150·sinθ、焦点 F = (250, 250) -->
+        <text x="20" y="20" class="t-bold">(a) 瞳の上の位置 h が照明の角度を決める</text>
+        <line class="s-dash" x1="250" y1="50" x2="250" y2="322"/>
+        <line class="s-line" x1="115.4" y1="60" x2="384.6" y2="60"/>
+        <text x="115" y="50" class="t-small">集光対物の瞳</text>
+        <path class="s-thin" d="M250,48 L250,40 L373.4,40 L373.4,48"/>
+        <text x="311.7" y="34" text-anchor="middle" class="t-small t-mono">h = 3.3 mm</text>
+        <path class="s-thin" d="M115.4,183.8 A150,150 0 0,1 384.6,183.8"/>
+        <text x="128" y="128" text-anchor="end" class="t-small t-muted">参照球</text>
+        <g class="s-thin">
+          <polyline points="291.3,60 291.3,105.8 250,250"/>
+          <polyline points="331.7,60 331.7,124.2 250,250"/>
+        </g>
+        <polyline class="s-dash" points="384.6,60 384.6,183.8 250,250"/>
+        <polyline class="s-beam" points="373.4,60 373.4,164.7 250,250 192.4,289.8" marker-end="url(#m9)"/>
+        <line class="s-beam" x1="284.9" y1="247.7" x2="202.6" y2="304.6" style="stroke-width:1.2"/>
+        <line class="s-beam" x1="264.5" y1="218.1" x2="182.2" y2="275" style="stroke-width:1.2"/>
+        <g class="f-muted"><circle cx="250" cy="60" r="3"/><circle cx="291.3" cy="60" r="3"/><circle cx="331.7" cy="60" r="3"/></g>
+        <circle class="f-beam" cx="373.4" cy="60" r="4"/>
+        <circle class="f-fg" cx="250" cy="250" r="3"/>
+        <path class="s-line" d="M250,290 A40,40 0 0,1 217.1,272.7"/>
+        <text x="234" y="314" text-anchor="middle" class="t-small">θ</text>
+        <g class="t-small">
+          <text x="297" y="92">16°</text>
+          <text x="337" y="114">33°</text>
+          <text x="379" y="150" class="t-beam">55°</text>
+          <text x="392" y="188" class="t-muted">63.8°：NA 1.2</text>
+          <text x="262" y="284">試料の中心</text>
+          <text x="100" y="300" text-anchor="end" class="t-beam">平面波</text>
+        </g>
+        <text x="20" y="342" class="t-small">h = f·NA = f·n<tspan baseline-shift="sub" font-size="9">m</tspan>·sinθ (正弦条件)、f = 3 mm (60 倍)</text>
+
+        <!-- (b) 検出の瞳の上の照明光。中心 (680, 185)、NA 1.2 = 130 px -->
+        <text x="530" y="20" class="t-bold">(b) 検出側の瞳の上の照明光 (0 次光)</text>
+        <circle class="s-dash" cx="680" cy="185" r="140.8"/>
+        <circle class="s-line" cx="680" cy="185" r="130"/>
+        <g transform="translate(680,185)">
+          <circle class="f-fg" cx="0" cy="0" r="3"/>
+          <g class="f-muted">
+            <circle cx="40" cy="0" r="3"/><circle cx="28.28" cy="28.28" r="3"/><circle cx="0" cy="40" r="3"/><circle cx="-28.28" cy="28.28" r="3"/>
+            <circle cx="-40" cy="0" r="3"/><circle cx="-28.28" cy="-28.28" r="3"/><circle cx="0" cy="-40" r="3"/><circle cx="28.28" cy="-28.28" r="3"/>
+          </g>
+          <g class="f-sim">
+            <circle cx="78.9" cy="0" r="3"/><circle cx="72.89" cy="30.19" r="3"/><circle cx="55.79" cy="55.79" r="3"/><circle cx="30.19" cy="72.89" r="3"/>
+            <circle cx="0" cy="78.9" r="3"/><circle cx="-30.19" cy="72.89" r="3"/><circle cx="-55.79" cy="55.79" r="3"/><circle cx="-72.89" cy="30.19" r="3"/>
+            <circle cx="-78.9" cy="0" r="3"/><circle cx="-72.89" cy="-30.19" r="3"/><circle cx="-55.79" cy="-55.79" r="3"/><circle cx="-30.19" cy="-72.89" r="3"/>
+            <circle cx="0" cy="-78.9" r="3"/><circle cx="30.19" cy="-72.89" r="3"/><circle cx="55.79" cy="-55.79" r="3"/><circle cx="72.89" cy="-30.19" r="3"/>
+          </g>
+          <g class="f-beam">
+            <circle cx="119.2" cy="0" r="3"/><circle cx="115.14" cy="30.85" r="3"/><circle cx="103.23" cy="59.6" r="3"/><circle cx="84.29" cy="84.29" r="3"/>
+            <circle cx="59.6" cy="103.23" r="3"/><circle cx="30.85" cy="115.14" r="3"/><circle cx="0" cy="119.2" r="3"/><circle cx="-30.85" cy="115.14" r="3"/>
+            <circle cx="-59.6" cy="103.23" r="3"/><circle cx="-84.29" cy="84.29" r="3"/><circle cx="-103.23" cy="59.6" r="3"/><circle cx="-115.14" cy="30.85" r="3"/>
+            <circle cx="-119.2" cy="0" r="3"/><circle cx="-115.14" cy="-30.85" r="3"/><circle cx="-103.23" cy="-59.6" r="3"/><circle cx="-84.29" cy="-84.29" r="3"/>
+            <circle cx="-59.6" cy="-103.23" r="3"/><circle cx="-30.85" cy="-115.14" r="3"/><circle cx="0" cy="-119.2" r="3"/><circle cx="30.85" cy="-115.14" r="3"/>
+            <circle cx="59.6" cy="-103.23" r="3"/><circle cx="84.29" cy="-84.29" r="3"/><circle cx="103.23" cy="-59.6" r="3"/><circle cx="115.14" cy="-30.85" r="3"/>
+          </g>
+        </g>
+        <g class="t-small">
+          <text x="836" y="70" class="t-muted">破線：NA 1.3</text>
+          <text x="836" y="86" class="t-muted">(瞳の外 → 暗視野)</text>
+          <text x="836" y="120">実線：検出 NA 1.2</text>
+          <text x="836" y="160" class="t-beam">外側：NA 1.10 (24 点)</text>
+          <text x="836" y="180" class="t-sim">中間：NA 0.73 (16 点)</text>
+          <text x="836" y="200" class="t-muted">内側：NA 0.37 (8 点)</text>
+          <text x="836" y="220">中心：垂直 (1 点)</text>
+          <text x="836" y="262">外側 ÷ 検出</text>
+          <text x="836" y="278" class="t-mono">= 1.10/1.2 = 0.92</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 9　照明の角度と NA の関係。</b>
+      <br>(a) 集光対物の瞳の上で、中心から h の位置に光を集めると、試料の中では角度 θ の平面波 (緑の平行線) になる。正弦条件から h = f·NA である。60 倍の水浸対物 (f = 3 mm) では、シミュレーションの 3 つの輪 (培地の中で 16°、33°、55°) は、瞳の中心から 1.1、2.2、3.3 mm にあたる。破線は瞳の縁 (NA 1.2、63.8°) である。対物の中の光線は、参照球で一度に曲がるとして描いた模式図である。
+      <br>(b) 検出側の瞳の上で、試料を通り抜けた照明光が集まる位置を、49 方向 (中心 1 + 輪 8、16、24) について描いた。点の位置は照明の NA で決まり、いちばん外側の輪 (NA 1.10) も瞳 (NA 1.2) の内側にある。NA 1.3 の照明 (破線の円) は瞳の外に出るので、ホログラフィーでは使えない。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>シミュレーションの照明の輪を、NA と装置の寸法に直すと次の表になる。横ずれと cosθ の意味は、表の後に述べる。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>照明</th><th>培地の中の角度 θ</th><th>NA<sub>照明</sub></th><th>瞳の上の位置 h (f = 3 mm)</th><th>÷ 検出 NA 1.2</th><th>厚さ 100 µm での横ずれ (L tanθ)</th><th>cosθ</th></tr></thead>
+      <tbody>
+        <tr><td>中心 (1 方向)</td><td>0°</td><td>0</td><td>0 mm</td><td>0</td><td>0 µm</td><td>1.00</td></tr>
+        <tr><td>輪 1 (8 方向)</td><td>16°</td><td>0.37</td><td>1.1 mm</td><td>0.31</td><td>29 µm</td><td>0.96</td></tr>
+        <tr><td>輪 2 (16 方向)</td><td>33°</td><td>0.73</td><td>2.2 mm</td><td>0.61</td><td>65 µm</td><td>0.84</td></tr>
+        <tr><td>輪 3 (24 方向)</td><td>55°</td><td>1.10</td><td>3.3 mm</td><td>0.92</td><td>143 µm</td><td>0.57</td></tr>
+        <tr><td>(参考) 検出の瞳の縁</td><td>63.8°</td><td>1.20</td><td>3.6 mm</td><td>1.00</td><td>203 µm</td><td>0.44</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p><b>照明の角度を大きくすると得られるもの。</b></p>
+    <ul>
+      <li><b>横の分解能。</b> λ<sub>0</sub>/(NA<sub>照明</sub> + NA<sub>検出</sub>) なので、照明が垂直だけの 0.44 µm から、NA 1.1 で 0.23 µm になる (7.1 節)。</li>
+      <li><b>K 空間を広く埋める。</b> 帽子の中心が大きく動き、ミッシングコーンが狭くなる (<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の図 12)。今回の条件でも、円錐の半角は約 35° 残る。</li>
+    </ul>
+    <p><b>照明の角度を大きくすると困ること。</b></p>
+    <ul>
+      <li><b>視野。</b> 照明光は、厚さ L を通る間に L tanθ だけ横にずれる (表)。照明光そのものが視野から外れないように、視野と照明の範囲 (8.3 節) を広げる必要がある。散乱光まで含めた条件が、7.4 節の D(1 + tanθ) である。</li>
+      <li><b>順モデルの誤差。</b> 今の BPM は、斜めの光の位相を cosθ 倍に少なく見積もる。輪 3 では cosθ = 0.57 で、約 4 割の誤差になる。照明ごとの補正か、SSNP への置き換えが要る (<a href="recon_methods.html">recon_methods.html</a> の 2 節)。</li>
+      <li><b>散乱光の欠け方が偏る。</b> 照明光が瞳の縁に近いと、照明と反対の向きに曲がった光は、すぐ瞳の外に出る。帽子の片側だけが短くなる。</li>
+      <li><b>反射と偏光。</b> 角度が大きいほど、カバーガラスと培地の境界での反射が増え、s 偏光と p 偏光の差も大きくなる (8.5 節)。照明ごとに光量をそろえる補正が要る。</li>
+      <li><b>瞳の縁の収差。</b> 対物は瞳の縁ほど収差と透過率の低下が大きい。照明 NA を検出 NA いっぱいにしないのは、このためでもある。</li>
+    </ul>
+    <p><b>浸液の屈折率を考える区間 (図 10)。</b> 浸液の屈折率を考える必要があるのは、対物の先玉の面から試料までの区間である。瞳やチューブレンズの側は空気の中で、n は NA という数の中にすでに入っているので、別に考えなくてよい。先玉から先では、平らな境界 (浸液、カバーガラス、培地) を通っても n·sinθ = NA は変わらない。ただし、層の中の角度 θ = arcsin(NA/n) は層ごとに違う。角度や縦方向の量を使う式では、その層の n が要る。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 380" role="img" aria-label="照明 NA 1.1 の光線が、集光対物の瞳から試料の焦点まで通る層。瞳と対物の中では浸液の屈折率を考えなくてよい。先玉の面から先では、浸液 (水、n 1.333) で 55.6°、カバーガラス (n 1.52) で 46.4°、培地 (n 1.337) で 55.4° と、層ごとに角度が変わるが、n·sinθ = 1.1 はどの層でも同じである。">
+        <!-- 光軸 x = 240。先玉の面 y = 158、水 158–215、カバーガラス 215–237、培地 237–320、焦点 (240,300)。
+             光線の横の位置は各層の tanθ (1.459、1.050、1.445) で計算。寸法は模式 -->
+        <rect x="30" y="158" width="430" height="57" style="fill:var(--medium)"/>
+        <rect x="30" y="215" width="430" height="22" class="f-out"/>
+        <rect x="30" y="237" width="430" height="83" style="fill:var(--medium); fill-opacity:0.55"/>
+        <line class="s-thin" x1="30" y1="215" x2="460" y2="215"/>
+        <line class="s-thin" x1="30" y1="237" x2="460" y2="237"/>
+        <line class="s-dash" x1="240" y1="50" x2="240" y2="320"/>
+
+        <!-- 瞳と対物 -->
+        <line class="s-dash" x1="40" y1="60" x2="450" y2="60"/>
+        <path class="s-thin" d="M240,46 L240,40 L300,40 L300,46"/>
+        <text x="270" y="33" class="t-small t-mono" text-anchor="middle">h = f·NA</text>
+        <rect class="box" x="40" y="85" width="410" height="70"/>
+        <text x="240" y="125" class="t-small t-muted" text-anchor="middle">対物のレンズ群 (中は設計で決まる)</text>
+        <g class="s-beam">
+          <path d="M180,60 L180,85 M300,60 L300,85"/>
+        </g>
+        <g class="s-beam" style="stroke-dasharray:5 4; stroke-width:1.4">
+          <path d="M180,85 L43,155 M300,85 L437,155"/>
+        </g>
+        <circle class="f-beam" cx="180" cy="60" r="4.5"/>
+        <circle class="f-beam" cx="300" cy="60" r="4.5"/>
+        <line class="s-line" x1="30" y1="158" x2="470" y2="158" style="stroke-width:2.6"/>
+
+        <!-- 先玉から焦点までの光線 (層ごとに曲がる) -->
+        <circle class="organoid" cx="240" cy="300" r="14"/>
+        <g class="s-beam">
+          <polyline points="437.2,158 354.1,215 331,237 240,300"/>
+          <polyline points="42.8,158 125.9,215 149,237 240,300"/>
+        </g>
+        <path class="s-line" d="M234,294 L246,306 M234,306 L246,294"/>
+        <text x="222" y="304" class="t-small" text-anchor="end">焦点</text>
+        <text x="257" y="272" class="t-small t-mono">θ</text>
+
+        <!-- 右の説明 -->
+        <g class="t-small">
+          <text x="480" y="64" class="t-bold">瞳 (後側焦点面)：空気 n = 1</text>
+          <text x="480" y="81" class="t-muted">h = f·NA。n は NA の中に入っているので、別に考えなくてよい</text>
+          <text x="480" y="118" class="t-bold">対物の中</text>
+          <text x="480" y="135" class="t-muted">設計で決まっている。使う側は NA だけを見ればよい</text>
+          <text x="480" y="163" class="t-bold t-warn">先玉の面：ここから先で n が効く</text>
+          <text x="480" y="191">浸液 (水)</text>
+          <text x="480" y="231">カバーガラス</text>
+          <text x="480" y="282">培地 (試料)</text>
+        </g>
+        <g class="t-small t-mono">
+          <text x="600" y="191">n = 1.333</text><text x="700" y="191">θ = 55.6°</text><text x="800" y="191">tanθ = 1.46</text>
+          <text x="600" y="231">n = 1.52</text><text x="700" y="231">θ = 46.4°</text><text x="800" y="231">tanθ = 1.05</text>
+          <text x="600" y="282">n = 1.337</text><text x="700" y="282">θ = 55.4°</text><text x="800" y="282">tanθ = 1.44</text>
+        </g>
+        <text x="30" y="350" class="t-small">どの層でも n·sinθ = NA = 1.1 (スネルの法則)。変わるのは、層ごとの角度 θ = arcsin(NA/n) だけである。</text>
+        <text x="30" y="370" class="t-small t-muted">空気の層 (n = 1) があると、NA 1.1 の光は全反射して通れない。NA が 1 を超える照明には、液浸が要る。</text>
+      </svg>
+    </div>
+    <figcaption><b>図 10　浸液の屈折率を考える区間 (模式図)。</b> 照明 NA 1.1 の光線を、集光対物の瞳から試料の焦点まで描いた。厚さと横の位置は模式で、実際の寸法とは違う。光線の曲がり方は、各層の tanθ で計算した。
+      <br>瞳の上の位置は h = f·NA で、n を別に考える必要はない (7.8 節の注)。先玉の面から先では、浸液 (水)、カバーガラス、培地の層ごとに角度が変わる。n·sinθ はどの層でも 1.1 で同じなので、NA は層を通って保たれる。カバーガラスの中では、屈折率が高いので角度が小さい。</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>量</th><th>n が要るか</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>瞳の上の位置 h = f·NA</td><td>要らない</td><td>n は NA の中に入っている</td></tr>
+        <tr><td>横波数 k<sub>x</sub> = k<sub>0</sub>·NA、横の分解能 λ<sub>0</sub>/(2NA)</td><td>要らない</td><td>同上</td></tr>
+        <tr><td>層の中の角度 θ = arcsin(NA/n)</td><td><b>その層の n</b></td><td>層ごとに角度が違う</td></tr>
+        <tr><td>横のずれ z·tanθ、WD·tanθ</td><td><b>その層の n</b></td><td>θ を通して効く</td></tr>
+        <tr><td>縦の波数 k<sub>z</sub> = k<sub>0</sub>√(n<sub>m</sub>² − NA²)、エワルド球の半径 n<sub>m</sub>k<sub>0</sub>、縦の分解能</td><td><b>試料の層の n<sub>m</sub></b></td><td>縦方向の量は NA だけでは決まらない</td></tr>
+        <tr><td>媒質中の波長 λ<sub>0</sub>/n<sub>m</sub> (BPM の格子の目安)</td><td><b>n<sub>m</sub></b></td><td></td></tr>
+        <tr><td>光が通れるか</td><td><b>すべての層で NA &lt; n</b></td><td>NA &gt; n の層では全反射して通れない</td></tr>
+        <tr><td>ステージを動かした量と、焦点の動き</td><td><b>浸液と試料の n の比</b></td><td>屈折率が違うと、焦点の動きが変わる</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p><b>実際に効く場面。</b></p>
+    <ul>
+      <li><b>空気の層があると、NA は 1 を超えられない。</b> NA 1.1 の照明には、先玉とカバーガラスの間を液体で埋める必要がある。液浸の対物が要るのは、このためである。</li>
+      <li><b>カバーガラスの中では、角度が小さくなる。</b> NA 1.1 で 46° である。横のずれは、層ごとに (厚さ × その層の tanθ) を足し合わせる。カバーガラス 0.17 mm で 0.18 mm、水 0.28 mm で 0.41 mm になる。</li>
+      <li><b>浸液と試料の n が違うと、焦点がずれ、球面収差が出る。</b> 水浸の対物で培地 (1.333 → 1.337) なら比は 1.003 で、無視できる。透明化した組織 (1.45 前後) や、空気中で使う対物では効く。</li>
+      <li><b>カバーガラスの厚さのずれも、NA の高い対物では球面収差になる。</b> 補正環で合わせる (7.2 節)。</li>
+      <li><b>シミュレーションでも同じ。</b> 照明は k<sub>x</sub> = k<sub>0</sub>·NA で指定し、n は使わない。BPM の伝搬とエワルド球では、n<sub>m</sub> = 1.337 を使う。</li>
+    </ul>
+    <p class="note">浸液の屈折率 1.333 は、水の一般的な値である。実際の浸液と温度での値は、メーカーの資料で確かめる。</p>
+
+    <h3 id="s7-9">7.9 照明側から検出側までの光路</h3>
+    <p>集光対物から結像対物、カメラまでの光の通り道を、図 11 に示す。この光路には、互いに像を結ぶ (共役な) 面の組が 2 つある。</p>
+    <ul>
+      <li><b>瞳どうし (緑の点)。</b> 集光対物の瞳、結像対物の瞳は共役である。瞳の上の 1 点は、試料の中では 1 つの向きの平面波になる。照明の角度は、瞳の上の位置で決まる (7.8 節)。</li>
+      <li><b>試料とカメラ (青の点)。</b> 試料の焦点面とカメラは共役である。試料の 1 点 Q から出た散乱光は、カメラの 1 点 Q′ に集まる。倍率は M = f<sub>TL</sub>/f<sub>obj</sub> で、像は反転する。</li>
+    </ul>
+    <p>照明光 (緑) を順に追うと、次のようになる。</p>
+    <ol>
+      <li>照明レンズ (8.3 節の f<sub>L</sub>) が、集光対物の瞳の上、中心から h の点に光を集める。</li>
+      <li>集光対物を出ると平行光になり、角度 θ (n<sub>m</sub> sinθ = h/f<sub>obj</sub>) で試料を通る。</li>
+      <li>結像対物が、この平行光を自分の瞳の上の 1 点に集め直す。同じ型の対物を向かい合わせているので、位置は反対側の −h になる。散乱光は、この点を含む半径 f<sub>obj</sub>·NA<sub>検出</sub> の円の中に広がる (図 9b)。</li>
+      <li>チューブレンズを出ると、また平行光になり、角度 sinα = h/f<sub>TL</sub> = NA<sub>照明</sub>/M でカメラに当たる。カメラの上では、この傾いた平面波と参照光の干渉縞が記録される。</li>
+    </ol>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 370" role="img" aria-label="照明側から検出側までの光路。照明光は集光対物の瞳の 1 点に集められ、試料の中では傾いた平行光になり、結像対物の瞳の反対側の 1 点に集まり直し、チューブレンズの後でまた傾いた平行光としてカメラに当たる。試料の点 Q から出た散乱光は、結像対物とチューブレンズの間で平行光になり、カメラの点 Q′ に集まる。">
+        <!-- 寸法は模式。f_obj = 80 px、f_TL = 200 px (M = 2.5)。光軸 y = 190。h = 50 px -->
+        <line class="s-thin" x1="20" y1="190" x2="980" y2="190" style="stroke-opacity:0.5"/>
+        <g class="s-dash">
+          <line x1="170" y1="64" x2="170" y2="300"/><line x1="330" y1="64" x2="330" y2="300"/><line x1="490" y1="64" x2="490" y2="300"/>
+        </g>
+        <circle class="organoid" cx="330" cy="190" r="34" fill-opacity="0.6"/>
+        <ellipse class="optic" cx="250" cy="190" rx="8" ry="85"/>
+        <ellipse class="optic" cx="410" cy="190" rx="8" ry="85"/>
+        <ellipse class="optic" cx="690" cy="190" rx="9" ry="112"/>
+        <line class="s-det" x1="890" y1="110" x2="890" y2="270"/>
+
+        <!-- 照明光 (0 次光) -->
+        <g class="s-beam">
+          <polyline points="40,172.5 170,140 250,120 410,220 490,240 690,290 890,240"/>
+          <polyline points="40,140 250,140 410,240 690,240 890,190"/>
+          <polyline points="40,107.5 170,140 250,160 410,260 490,240 690,190 890,140"/>
+        </g>
+        <!-- 試料の点 Q からの散乱光 -->
+        <g class="s-sim">
+          <polyline points="330,165 410,120 690,207.5 890,252.5"/>
+          <polyline points="330,165 410,165 690,252.5 890,252.5"/>
+          <polyline points="330,165 410,210 690,297.5 890,252.5"/>
+        </g>
+        <circle class="f-beam" cx="170" cy="140" r="4.5"/>
+        <circle class="f-beam" cx="490" cy="240" r="4.5"/>
+        <circle class="f-sim" cx="330" cy="165" r="4"/>
+        <circle class="f-sim" cx="890" cy="252.5" r="4"/>
+
+        <g class="t-small" text-anchor="middle">
+          <text x="170" y="56">集光対物の瞳</text>
+          <text x="330" y="56">試料 (焦点面)</text>
+          <text x="490" y="56">結像対物の瞳</text>
+          <text x="250" y="98">集光対物</text>
+          <text x="410" y="98">結像対物</text>
+          <text x="690" y="70">チューブレンズ</text>
+          <text x="890" y="100">カメラ (像面)</text>
+          <text x="590" y="120" class="t-muted">無限遠の空間 (平行光)</text>
+          <text x="590" y="136" class="t-muted">参照光の BS やフィルターを置く</text>
+        </g>
+        <g class="t-small">
+          <text x="30" y="92" class="t-beam">照明レンズ f<tspan baseline-shift="sub" font-size="9">L</tspan> から</text>
+          <text x="164" y="128" text-anchor="end" class="t-beam t-mono">h</text>
+          <text x="500" y="256" class="t-beam t-mono">−h</text>
+          <text x="324" y="152" text-anchor="end" class="t-sim t-mono">Q</text>
+          <text x="900" y="257" class="t-sim t-mono">Q′</text>
+          <text x="985" y="290" text-anchor="end" class="t-beam">照明光：傾いた平面波</text>
+          <text x="985" y="306" text-anchor="end" class="t-sim">Q′：Q の像 (倍率 −M)</text>
+        </g>
+
+        <!-- 間隔 -->
+        <g class="s-thin">
+          <path d="M170,312 L170,318 L250,318 L250,312"/><path d="M250,318 L330,318 L330,312"/>
+          <path d="M330,318 L410,318 L410,312"/><path d="M410,318 L490,318 L490,312"/>
+          <path d="M490,312 L490,318 L690,318 L690,312"/><path d="M690,318 L890,318 L890,312"/>
+        </g>
+        <g class="t-small t-mono t-muted" text-anchor="middle">
+          <text x="210" y="334">f<tspan baseline-shift="sub" font-size="9">obj</tspan></text>
+          <text x="290" y="334">f<tspan baseline-shift="sub" font-size="9">obj</tspan></text>
+          <text x="370" y="334">f<tspan baseline-shift="sub" font-size="9">obj</tspan></text>
+          <text x="450" y="334">f<tspan baseline-shift="sub" font-size="9">obj</tspan></text>
+          <text x="590" y="334">f<tspan baseline-shift="sub" font-size="9">TL</tspan></text>
+          <text x="790" y="334">f<tspan baseline-shift="sub" font-size="9">TL</tspan></text>
+        </g>
+
+        <!-- 凡例 -->
+        <line class="s-beam" x1="40" y1="356" x2="70" y2="356"/>
+        <text x="78" y="360" class="t-small">照明光 (0 次光)</text>
+        <line class="s-sim" x1="220" y1="356" x2="250" y2="356"/>
+        <text x="258" y="360" class="t-small">試料の点 Q からの散乱光</text>
+        <text x="470" y="360" class="t-small t-muted">緑の点どうし (瞳) と、青の点どうし (試料と像) が共役</text>
+      </svg>
+    </div>
+    <figcaption><b>図 11　照明側から検出側までの光路 (模式図)。</b> 光は左から右へ進む。レンズは薄いレンズとして描き、寸法は実際とは違う (図では f<sub>TL</sub>/f<sub>obj</sub> = 2.5、実際は 60)。
+      <br>緑：照明光。集光対物の瞳の点 h に集まった光は、試料の中では傾いた平行光になる。結像対物の瞳の反対側の点 −h に集まり直し、チューブレンズの後でまた平行光になってカメラに当たる。
+      <br>青：試料の点 Q から出た散乱光。結像対物とチューブレンズの間では平行光になり、カメラの点 Q′ に集まる。Q′ は光軸の反対側にあり、Q から光軸までの距離の M 倍離れている。
+      <br>結像対物の瞳は、実際には対物の筒の中にある。瞳で照明光の位置を確かめたり、フィルターを置いたりするには、図 2 の 4f リレーで外に像を作る。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>シミュレーションの条件 (60 倍の水浸対物 2 本、チューブレンズ 180 mm) で、図 11 の各点の寸法を計算すると次のようになる。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>場所</th><th>量</th><th>値 (輪 3、照明 NA 1.1)</th></tr></thead>
+      <tbody>
+        <tr><td>集光対物の瞳</td><td>照明光の集まる位置 h = f<sub>obj</sub>·NA<sub>照明</sub></td><td>3.3 mm (f<sub>obj</sub> = 180/60 = 3 mm)</td></tr>
+        <tr><td>試料</td><td>照明の角度 θ</td><td>培地の中で 55°</td></tr>
+        <tr><td>結像対物の瞳</td><td>照明光の位置 / 散乱光の円の半径</td><td>−3.3 mm / 3.6 mm (= f<sub>obj</sub>·NA<sub>検出</sub>)</td></tr>
+        <tr><td>カメラ</td><td>照明光の傾き sinα = NA<sub>照明</sub>/M</td><td>0.018 (1.05°)</td></tr>
+        <tr><td>カメラ</td><td>試料面での画素の大きさ (画素 3.45 µm ÷ M)</td><td>57.5 nm (7.6 節の条件 ≤ 71 nm を満たす)</td></tr>
+        <tr><td>カメラ</td><td>試料の視野 303 µm (7.4 節) の像の大きさ</td><td>18 mm (= 60 × 303 µm)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p><b>組み立てで注意すること。</b></p>
+    <ul>
+      <li><b>2 本の対物の焦点を合わせる。</b> 集光対物の焦点が試料の中心から Δz ずれると、照明の角度を変えるたびに、照明の範囲が Δz·tanθ だけ横に動く。輪 3 (tanθ = 1.43) では、Δz = 10 µm で 14 µm 動く。ガルバノを試料と共役な面に置くのも、照明の範囲を動かさないためである (8.3 節)。</li>
+      <li><b>瞳の位置で照明光を確かめる。</b> 結像対物の瞳の像を見て、照明光の点が瞳の内側にあるか、49 方向がきれいな輪に並ぶかを確かめる (図 9b)。</li>
+      <li><b>無限遠の空間の長さ。</b> 結像対物とチューブレンズの間は平行光なので、ビームスプリッターなどを入れても像の位置は変わらない。ただし、長くしすぎると、視野の端の光が欠ける (けられる、<a href="#s7-10">7.10 節</a>)。メーカーの推奨する範囲に収める。</li>
+      <li><b>カメラの上の照明光の傾き。</b> 照明の角度を変えると、カメラに当たる照明光の傾き α も変わる。オフアクシスの参照光との縞の向きと間隔がずれるので、搬送波の位置は照明ごとに変わる (<a href="theory.html">theory.html</a> の 7 節)。</li>
+    </ul>
+  </div>
+
+  <!-- ---------------------------------------------------- 7.10 けられ -->
+  <div class="prose">
+    <h3 id="s7-10">7.10 けられ：ビーム径、NA、作動距離の関係</h3>
+    <p>光の束の一部が、レンズの縁、絞り、試料室の壁で切られることを「けられ」という。束の太さを決める量は、光の通る場所で違う。瞳の上では角度 (NA)、瞳から離れた面では視野、試料の近くでは作動距離 (WD) が効く (図 12)。以下の FOV は、使う視野の幅 (7.4 節の D(1 + tanθ)) である。この節では主に検出側を扱い、照明側は <a href="#s7-11">7.11 節</a>で扱う。</p>
+    <ul>
+      <li><b>瞳 (図 12a)。</b> 照明光は、瞳の上の位置 ρ = f<sub>obj</sub>·NA<sub>照明</sub> に集まる。ρ が瞳の半径 f<sub>obj</sub>·NA<sub>対物</sub> を超えると、けられる。瞳の直径は 2f<sub>obj</sub>·NA で、UPLSAPO60XW (NA 1.2) では 7.2 mm、LUMFLN60XW (NA 1.1) では 6.6 mm である。</li>
+      <li><b>瞳の上のビームは点。</b> 方式 A と B では、ガルバノの面が試料面と共役なので、瞳の上でビームは集光した点になる。点の大きさは約 4λf<sub>obj</sub>/(π d<sub>s</sub>) で、d<sub>s</sub> = 303 µm では約 7 µm しかない。ガルバノでのビーム径 D<sub>b</sub> が決めるのは照明の範囲 (8.3 節) で、角度ではない。平行光を対物に入れて試料に集光する普通の使い方 (ビーム径を瞳径以上にしないと NA を使い切れない) とは逆である。</li>
+      <li><b>検出側の瞳。</b> 照明光は反対側の −ρ に来て、散乱光はその周りに広がる。瞳の外に出た散乱光は切られる。このため、NA<sub>照明</sub> ≤ 約 0.9 NA<sub>検出</sub> にする (7.8 節)。</li>
+      <li><b>瞳から離れた面 (図 12b)。</b> 視野の端の点から出た光の束は、瞳を出たあと FOV/(2f<sub>obj</sub>) の角度で傾く。瞳から距離 z の面では、束全体の幅は D(z) ≈ 2f<sub>obj</sub>·NA + FOV·z/f<sub>obj</sub> になる。チューブレンズ、照明側のレンズ f<sub>L</sub>、対物の筒の中の開口がこれに当たる。7.9 節で「無限遠の空間を長くしすぎない」としたのは、このためである。</li>
+      <li><b>試料側 (図 12c)。</b> 視野の端から最大の角度 θ で出た光は、作動距離 WD を進む間に WD·tanθ だけ横に広がる。先玉の有効径は FOV + 2·WD·tanθ 程度が要る。同じ NA で WD を 2 倍にすると、この広がりも 2 倍になる。作動距離の長い対物の NA が低めなのは、これが主な理由の一つである。</li>
+      <li><b>試料室の開口。</b> スペーサーの穴、ディッシュの壁、もう 1 本の対物の先端が、焦点から高さ H にあるとする。このとき、開口は d<sub>s</sub> + 2H·tanθ<sub>照明</sub> 以上要る。</li>
+      <li><b>まとめると。</b> 光の束の (範囲 × 角度) は、どこでも一定に保たれる (ラグランジュの不変量、8.3 節)。けられないためには、通るすべての部品で (開口 × 受け入れる角度) がこれ以上でなければならない。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 350" role="img" aria-label="けられが起きる 3 つの場所。(a) 瞳の上では、照明光の点の位置 ρ が瞳の半径 f·NA より内側なら通り、外側ならけられる。(b) 瞳から離れた面では、視野の端の点からの光の束が傾いて広がるので、必要な開口は 2f·NA + FOV·z/f になり、足りないと端の束が切られる。(c) 試料側では、視野の端から最大の角度で出た光が作動距離の間に広がるので、先玉の有効径は FOV + 2·WD·tanθ 程度が要る。">
+        <!-- (a) 瞳：中心 (160,170)、半径 90 px = f·NA_対物。照明光の点 ρ = 55 px -->
+        <text x="20" y="24" class="t-bold">(a) 瞳：照明の角度で決まる</text>
+        <circle class="s-line" cx="160" cy="170" r="90"/>
+        <line class="s-thin" x1="160" y1="170" x2="160" y2="80"/>
+        <text x="166" y="128" class="t-small">f·NA<tspan baseline-shift="sub" font-size="9">対物</tspan></text>
+        <line class="s-beam" x1="160" y1="170" x2="215" y2="170"/>
+        <circle class="f-fg" cx="160" cy="170" r="2.5"/>
+        <circle class="f-beam" cx="215" cy="170" r="5"/>
+        <text x="188" y="160" class="t-small t-beam t-mono" text-anchor="middle">ρ</text>
+        <path class="s-warn" d="M266,164 L278,176 M266,176 L278,164"/>
+        <circle class="f-beam" cx="34" cy="290" r="5"/>
+        <text x="46" y="294" class="t-small">ρ &lt; f·NA<tspan baseline-shift="sub" font-size="9">対物</tspan>：通る</text>
+        <path class="s-warn" d="M29,307 L39,317 M29,317 L39,307"/>
+        <text x="46" y="316" class="t-small t-warn">ρ &gt; f·NA<tspan baseline-shift="sub" font-size="9">対物</tspan>：けられる</text>
+        <text x="30" y="338" class="t-small t-muted">ρ = f·NA<tspan baseline-shift="sub" font-size="9">照明</tspan>。点の大きさは約 7 µm</text>
+
+        <!-- (b) 瞳から離れた面：瞳 x = 360、開口 x = 640 (z = 280 px)。束の幅 60 px、端の束の傾き 50/280 -->
+        <text x="330" y="24" class="t-bold">(b) 瞳から離れた面：視野の分だけ広がる</text>
+        <line class="s-dash" x1="360" y1="60" x2="360" y2="280"/>
+        <text x="360" y="52" class="t-small" text-anchor="middle">結像対物の瞳</text>
+        <g class="f-beam" fill-opacity="0.12">
+          <polygon points="360,140 640,90 640,150 360,200"/>
+          <polygon points="360,140 640,140 640,200 360,200"/>
+          <polygon points="360,140 640,190 640,250 360,200"/>
+        </g>
+        <g class="s-beam" style="stroke-width:1.4">
+          <path d="M360,140 L640,90 M360,200 L640,150"/>
+          <path d="M360,140 L640,140 M360,200 L640,200"/>
+          <path d="M360,140 L640,190 M360,200 L640,250"/>
+        </g>
+        <polygon class="f-warn" points="528,110 640,90 640,110"/>
+        <polygon class="f-warn" points="528,230 640,250 640,230"/>
+        <line class="s-det" x1="640" y1="60" x2="640" y2="110"/>
+        <line class="s-det" x1="640" y1="230" x2="640" y2="280"/>
+        <text x="640" y="52" class="t-small" text-anchor="middle">チューブレンズの開口</text>
+        <text x="650" y="96" class="t-small t-warn">けられる</text>
+        <text x="650" y="256" class="t-small t-warn">けられる</text>
+        <text x="470" y="100" class="t-small t-beam" text-anchor="middle">視野の端の点から</text>
+        <text x="470" y="252" class="t-small t-beam" text-anchor="middle">視野の端の点から</text>
+        <path class="s-thin" d="M356,140 L350,140 L350,200 L356,200"/>
+        <text x="345" y="174" class="t-small t-mono" text-anchor="end">2f·NA</text>
+        <path class="s-thin" d="M360,290 L360,296 L640,296 L640,290"/>
+        <text x="500" y="314" class="t-small t-muted" text-anchor="middle">z (瞳からの距離)</text>
+        <text x="500" y="338" class="t-small" text-anchor="middle">必要な開口 ≈ <tspan class="t-mono">2f·NA + FOV·z/f</tspan></text>
+
+        <!-- (c) 試料側：焦点面 y = 250、先玉の下端 y = 180 (WD = 70 px)、tanθ = 1.45、FOV = 40 px -->
+        <text x="720" y="24" class="t-bold">(c) 試料側：WD の分だけ広がる</text>
+        <polygon class="optic" points="765,70 945,70 975,160 735,160"/>
+        <ellipse class="optic" cx="855" cy="168" rx="128" ry="12"/>
+        <text x="855" y="100" class="t-small" text-anchor="middle">対物の先玉</text>
+        <path class="s-thin" d="M733.5,152 L733.5,146 L976.5,146 L976.5,152"/>
+        <text x="855" y="138" class="t-small t-mono" text-anchor="middle">FOV + 2·WD·tanθ</text>
+        <line class="s-dash" x1="720" y1="250" x2="990" y2="250"/>
+        <g class="s-beam" style="stroke-width:1.6">
+          <path d="M835,250 L733.5,180 M835,250 L936.5,180"/>
+          <path d="M875,250 L976.5,180 M875,250 L773.5,180"/>
+        </g>
+        <line class="s-beam" x1="835" y1="250" x2="875" y2="250" style="stroke-width:4"/>
+        <line class="s-dash" x1="835" y1="250" x2="835" y2="200"/>
+        <text x="818" y="228" class="t-small t-mono" text-anchor="middle">θ</text>
+        <path class="s-thin" d="M989,180 L995,180 L995,250 L989,250"/>
+        <text x="985" y="220" class="t-small t-mono" text-anchor="end">WD</text>
+        <path class="s-thin" d="M835,258 L835,264 L875,264 L875,258"/>
+        <text x="855" y="280" class="t-small t-mono" text-anchor="middle">FOV</text>
+        <text x="855" y="314" class="t-small t-muted" text-anchor="middle">WD を長くすると先玉が大きくなる</text>
+        <text x="855" y="338" class="t-small t-muted" text-anchor="middle">水中で sinθ = NA/1.337</text>
+      </svg>
+    </div>
+    <figcaption><b>図 12　けられが起きる 3 つの場所 (模式図)。</b> 緑は光、赤はけられる部分。寸法は実際とは違う。
+      <br>(a) 結像対物の瞳を正面から見た図。照明光は瞳の上の 1 点 ρ = f·NA<sub>照明</sub> に集まる。ρ が瞳の半径 f·NA<sub>対物</sub> より内側なら通り、外側ならけられる。点の大きさは約 7 µm で、瞳 (7.2 mm) よりずっと小さい。
+      <br>(b) 瞳から後ろの光路を横から見た図。視野の中心と両端の点から出た光の束は、瞳の上では重なるが、そこから離れると傾いて広がる。距離 z の面で必要な開口は 2f·NA + FOV·z/f で、足りないと視野の端の束が切られる。
+      <br>(c) 対物の先端を横から見た図。視野の端から最大の角度 θ で出た光は、作動距離 WD の間に WD·tanθ だけ広がる。先玉には FOV + 2·WD·tanθ 程度の有効径が要る。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>直径 100 µm と 500 µm の構成案 (9 節の表、8.3 節の表) で、それぞれの場所に要る開口を計算すると次のようになる。f<sub>obj</sub> = 3 mm、照明 NA は 100 µm で 1.1、500 µm で 1.0 とした。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>場所</th><th>条件</th><th>直径 100 µm<br>UPLSAPO60XW (NA 1.2、WD 0.28 mm)、FOV 303 µm</th><th>直径 500 µm<br>LUMFLN60XW (NA 1.1、WD 1.5 mm)、FOV 1.23 mm</th></tr></thead>
+      <tbody>
+        <tr><td>対物の瞳</td><td>直径 2f<sub>obj</sub>·NA</td><td>7.2 mm</td><td>6.6 mm</td></tr>
+        <tr><td>対物の視野</td><td>FOV ≤ FN / M</td><td>FN 26.5 なら 0.44 mm で、足りる</td><td>FN 26.5 なら 0.44 mm で、<b>足りない</b></td></tr>
+        <tr><td>チューブレンズ (瞳から z = 100 mm と仮定)</td><td>2f<sub>obj</sub>·NA + FOV·z/f<sub>obj</sub></td><td>7.2 + 10.1 ≈ 17 mm</td><td>6.6 + 41 ≈ <b>48 mm</b></td></tr>
+        <tr><td>中間像 (チューブレンズの焦点面)</td><td>大きさ FOV·M (M = 60)</td><td>18 mm</td><td><b>74 mm</b></td></tr>
+        <tr><td>4f リレーの 1 枚目のレンズ (f<sub>R</sub> = 200 mm)</td><td>FOV·M + 2f<sub>R</sub>·NA/M</td><td>18.2 + 8.0 ≈ <b>26 mm</b> (1 インチでは足りない)</td><td>74 + 7.3 ≈ <b>81 mm</b></td></tr>
+        <tr><td>照明側のレンズ f<sub>L</sub></td><td>D<sub>b</sub> + 2ρ</td><td>10.1 + 6.6 ≈ 17 mm (f<sub>L</sub> = 100 mm、F 値 約 6)</td><td>10.3 + 6.0 ≈ 16 mm (f<sub>L</sub> = 25 mm、<b>F 値 約 1.5</b>)</td></tr>
+        <tr><td>先玉</td><td>FOV + 2·WD·tanθ</td><td>0.30 + 2 × 0.28 × 2.03 ≈ 1.4 mm</td><td>1.23 + 2 × 1.5 × 1.43 ≈ 5.5 mm</td></tr>
+        <tr><td>試料室の開口</td><td>d<sub>s</sub> + 2H·tanθ<sub>照明</sub></td><td>H = 0.1 mm なら 0.30 + 0.29 ≈ 0.6 mm</td><td>H = 0.5 mm なら 1.23 + 1.13 ≈ 2.4 mm</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <ul>
+      <li><b>100 µm では、対物とチューブレンズはほぼ問題ない。</b> ただし、チューブレンズを対物から離しすぎないこと。</li>
+      <li><b>中間像のあとの 4f リレーに注意。</b> 中間像では、像の各点から NA/M (= 0.02) の角度で光が広がる。リレーの 1 枚目のレンズ (中間像から f<sub>R</sub> の位置) には、像の大きさに 2f<sub>R</sub>·NA/M を足した開口が要る。視野 303 µm では約 26 mm で、1 インチのレンズ (有効径 約 23 mm) では視野の端がけられる。2 インチのレンズにするか、リレーの焦点距離を短くする。部材案の視野 135 µm なら 8.1 + 8.0 ≈ 16 mm で足りる。この式は、チューブレンズが対物の瞳から f<sub>TL</sub> の位置にあり、中間像で主光線が光軸と平行 (テレセントリック) な場合である。間隔がずれると主光線が傾き、リレーでさらにけられやすい。</li>
+      <li><b>リレーの間のフーリエ面。</b> ここには対物の瞳の像 (直径 2f<sub>obj</sub>·NA × f<sub>R</sub>/f<sub>TL</sub> ≈ 8 mm) ができる。調整用のアイリスを置くときは、これより小さく絞ると高い周波数の散乱光を切ってしまう。</li>
+      <li><b>500 µm では、視野の項が大きく効く。</b> 60 倍の対物の視野、チューブレンズの開口、照明側のレンズの F 値が、どれも厳しくなる。倍率を下げる、視野を張り合わせる、チューブレンズを対物に近づけて z を小さくする、のいずれかが要る (9 節)。</li>
+      <li><b>先に切れるのは「大きな角度 × 視野の端」。</b> 対物は、視野の端でまで NA を全部使えるようには作られていないことが多い。照明の角度が大きく、視野の端にある光から、先にけられる。</li>
+    </ul>
+    <p><b>ODT のデータへの影響。</b></p>
+    <ul>
+      <li><b>照明光そのものがけられた場合。</b> その照明の向きは測れない。K 空間の帽子が 1 枚欠ける (<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の図 12)。</li>
+      <li><b>視野の端だけ、一部がけられた場合。</b> 振幅の暗いむらは、背景で割る比 U/U<sub>bg</sub> でほぼ打ち消せる。ただし、切られた高い周波数の散乱光は戻らない。視野の端だけ分解能が下がり、再構成の像にむらが出る。</li>
+    </ul>
+    <p><b>確かめ方。</b></p>
+    <ul>
+      <li>角度ごとの背景画像の振幅 |U<sub>bg</sub>| を見る。大きな角度のときに、視野の端が暗くなっていれば、けられている。</li>
+      <li>結像対物の瞳の像 (フーリエ面) を見る。検出の瞳の円が欠けていないか、照明光の点が円の内側にあるかを確かめる (図 9b)。</li>
+      <li>設計の段階では、Zemax で視野の端と最大の角度の光線を追い、各面での光線の高さと開口を比べる。</li>
+    </ul>
+  </div>
+
+  <aside class="aside">
+    <p class="aside-title">数値は目安</p>
+    <p>この節の式は、レンズを薄いレンズとみなした幾何の目安である。実際の対物では、中のレンズ群の開口でけられが決まる。FN 26.5 と z = 100 mm は仮の値で、カタログの視野数と推奨されるチューブレンズの距離で確かめる必要がある。</p>
+  </aside>
+
+  <!-- ---------------------------------------------------- 7.11 照明側のけられ -->
+  <div class="prose">
+    <h3 id="s7-11">7.11 照明側のけられ</h3>
+    <p>照明側でも、光の通り道のどこかで光が切られると、けられが起きる。方式 A の部材案 (<a href="parts_list.md">parts_list.md</a>) では、光はレーザー → ビームエキスパンダー → アイリス → 2 軸ガルバノ → レンズ f<sub>L</sub> → 集光対物の瞳 → 集光対物 → 試料室 → 試料の順に進む (図 13a)。</p>
+    <ul>
+      <li><b>背景で割っても直らない。</b> 検出側のけられは、多くは像が暗くなるだけで、比 U/U<sub>bg</sub> でかなり打ち消せる (7.10 節)。照明側のけられでは、試料の一部に光が届かない。そこには試料の情報がない。step3_measurement.py の safe_ratio は、光の来ない画素を比 1 (試料なし) として扱うので、そこは「何もない」と誤って再構成される。</li>
+      <li><b>試料の全体を照らす条件。</b> 照明の範囲 d<sub>s</sub> は、焦点面 (z = 0) での幅である。斜めの照明は、焦点面から z 離れた面では z·tanθ だけ横にずれる。球の試料のすべての点を照らすには、<b>d<sub>s</sub> ≥ D/cosθ</b> が要る (図 13b)。試料の中の点 (x, z) で |x − z·tanθ| が最大になるのは球の表面で、その値が R√(1 + tan²θ) = R/cosθ だからである。2 本の対物の焦点が Δz<sub>f</sub> ずれていれば、2|Δz<sub>f</sub>|·tanθ を足す。</li>
+      <li><b>共役面から外れた縁や回転中心。</b> 試料と共役なのはガルバノの面だけである。そこから光路に沿って d 離れた部品の像は、焦点面から Δz = n<sub>m</sub>·d·(f<sub>obj</sub>/f<sub>L</sub>)² ずれた位置にできる (縦倍率)。照明の角度を変えると、その像は Δz·tanθ だけ横に動く。アイリスの縁なら照明の範囲の縁が、2 枚目のガルバノの鏡なら照明の範囲そのものが、角度ごとに動く。</li>
+      <li><b>瞳から離れた面の広がり。</b> ガルバノと集光対物の間のレンズ f<sub>L</sub> の上では、ビームは中心から ρ だけずれて通る。有効径は D<sub>b</sub> + 2ρ 要る。集光対物の中では、照明の範囲 d<sub>s</sub> が対物の視野 (FN/M) に収まる必要がある。検出側の 7.10 節と同じ考え方である。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 340" role="img" aria-label="(a) 照明側の光路。レーザーの光はアイリスで切られ、2 枚のガルバノの鏡で振られ、レンズ f_L で集光対物の瞳の上の点 ρ に集まり、集光対物を出て傾いた平行光として試料を照らす。ガルバノの面と試料の焦点面は共役で、アイリスや 2 枚目の鏡は共役面から外れている。けられが起きる場所に 1 から 7 の番号を付けた。(b) 斜めの照明は焦点面から離れた面で横にずれるので、球の試料の全体を照らすには焦点面での照明の幅が D/cosθ 以上要る。幅が足りないと、球の上の右側と下の左側に光が届かない。">
+        <!-- (a) 照明側の光路 (模式)。光軸 y = 190。ガルバノ (回転中心 171,190) は f_L (x = 300) の前側焦点、
+             瞳 x = 430 は f_L の後側焦点。集光対物 x = 500、焦点面 x = 570 (f_obj = 70 px)。ρ = 30 px -->
+        <text x="20" y="24" class="t-bold">(a) 照明側の光路とけられる場所</text>
+        <line class="s-thin" x1="20" y1="190" x2="600" y2="190" style="stroke-opacity:0.5"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="70" y="82">①</text><text x="156" y="82">②</text><text x="300" y="82">③</text>
+          <text x="430" y="82">⑤</text><text x="500" y="82">④</text><text x="572" y="82">⑥⑦</text>
+          <text x="70" y="100">アイリス</text><text x="156" y="100">ガルバノ 2 枚</text>
+          <text x="300" y="100">レンズ f<tspan baseline-shift="sub" font-size="9">L</tspan></text>
+          <text x="430" y="112">集光対物の瞳</text><text x="500" y="100">集光対物</text><text x="572" y="112">試料室、試料</text>
+        </g>
+        <!-- レーザーの光 (幅 D_b) とアイリス -->
+        <g class="s-beam">
+          <path d="M20,170 L171,170 M20,210 L171,210"/>
+        </g>
+        <line class="s-det" x1="70" y1="135" x2="70" y2="168"/>
+        <line class="s-det" x1="70" y1="212" x2="70" y2="245"/>
+        <!-- ガルバノの鏡 (展開して描く) -->
+        <line class="s-dev" x1="135" y1="215" x2="147" y2="165"/>
+        <line class="s-dev" x1="165" y1="215" x2="177" y2="165"/>
+        <path class="s-thin" d="M141,236 L141,242 L171,242 L171,236"/>
+        <text x="156" y="258" class="t-small t-mono" text-anchor="middle">s</text>
+        <!-- ガルバノから f_L へ (傾いた平行光) -->
+        <g class="s-beam">
+          <path d="M171,170 L300,140 M171,210 L300,180"/>
+        </g>
+        <ellipse class="optic" cx="300" cy="190" rx="8" ry="70"/>
+        <!-- f_L から瞳の点へ -->
+        <g class="s-beam">
+          <path d="M300,140 L430,160 M300,180 L430,160"/>
+        </g>
+        <line class="s-dash" x1="430" y1="120" x2="430" y2="260"/>
+        <path class="s-thin" d="M438,160 L444,160 L444,190 L438,190"/>
+        <text x="450" y="180" class="t-small t-beam t-mono">ρ</text>
+        <!-- 瞳から集光対物へ、集光対物から試料へ -->
+        <g class="s-beam">
+          <path d="M430,160 L500,149.25 M430,160 L500,170.75"/>
+          <path d="M500,149.25 L590,187.8 M500,170.75 L590,209.3"/>
+        </g>
+        <ellipse class="optic" cx="500" cy="190" rx="8" ry="60"/>
+        <line class="s-line" x1="552" y1="140" x2="552" y2="240"/>
+        <line class="s-line" x1="592" y1="140" x2="592" y2="240"/>
+        <line class="s-dash" x1="570" y1="130" x2="570" y2="250"/>
+        <circle class="organoid" cx="570" cy="190" r="9"/>
+        <circle class="f-beam" cx="430" cy="160" r="4.5"/>
+        <circle class="f-sim" cx="171" cy="190" r="4"/>
+        <circle class="f-sim" cx="570" cy="190" r="3"/>
+        <text x="20" y="300" class="t-small t-muted">照明の範囲 d<tspan baseline-shift="sub" font-size="9">s</tspan> = D<tspan baseline-shift="sub" font-size="9">b</tspan>·f<tspan baseline-shift="sub" font-size="9">obj</tspan>/f<tspan baseline-shift="sub" font-size="9">L</tspan>、瞳の上の位置 ρ = f<tspan baseline-shift="sub" font-size="9">obj</tspan>·NA<tspan baseline-shift="sub" font-size="9">照明</tspan></text>
+        <text x="20" y="320" class="t-small t-muted">青の点どうし (ガルバノの回転中心と焦点面) が共役。① と 2 枚目の鏡は共役面から外れる</text>
+
+        <!-- (b) 試料の全体を照らす条件。球の中心 (810,190)、R = 45 px、θ = 55° (tanθ = 1.43)、
+             必要な幅の半分 R/cosθ = 78.4 px。足りない例は半幅 55 px -->
+        <text x="640" y="24" class="t-bold">(b) 試料の全体を照らす条件</text>
+        <polygon class="f-beam" fill-opacity="0.14" points="645.8,130 802.6,130 974.2,250 817.4,250"/>
+        <g class="s-beam" style="stroke-width:1.4">
+          <path d="M645.8,130 L817.4,250 M802.6,130 L974.2,250"/>
+        </g>
+        <line class="s-dash" x1="650" y1="190" x2="975" y2="190"/>
+        <circle class="organoid" cx="810" cy="190" r="45"/>
+        <path class="f-warn" d="M801.7,145.8 A45,45 0 0 1 854.4,182.6 Z"/>
+        <path class="f-warn" d="M818.2,234.2 A45,45 0 0 1 765.6,197.4 Z"/>
+        <g class="s-warn" style="stroke-dasharray:6 4; stroke-width:1.6">
+          <path d="M779.2,130 L950.8,250 M669.2,130 L840.8,250"/>
+        </g>
+        <text x="700" y="120" class="t-small t-beam" text-anchor="middle">照明光 (θ = 55°)</text>
+        <text x="975" y="184" class="t-small" text-anchor="end">z = 0 (焦点面)</text>
+        <text x="822" y="208" class="t-small" text-anchor="middle">試料 D</text>
+        <g class="s-dash">
+          <path d="M731.6,190 L731.6,262 M888.4,190 L888.4,262"/>
+        </g>
+        <path class="s-thin" d="M731.6,268 L888.4,268"/>
+        <text x="810" y="286" class="t-small t-mono" text-anchor="middle">d<tspan baseline-shift="sub" font-size="9">s</tspan> ≥ D/cosθ</text>
+        <line class="s-warn" x1="640" y1="306" x2="664" y2="306" style="stroke-dasharray:6 4; stroke-width:1.6"/>
+        <text x="670" y="310" class="t-small t-warn">d<tspan baseline-shift="sub" font-size="9">s</tspan> が足りないとき：赤の部分に光が届かない</text>
+        <text x="640" y="330" class="t-small t-muted">帯の縁が球に接するときの幅が D/cosθ</text>
+      </svg>
+    </div>
+    <figcaption><b>図 13　照明側のけられ (模式図)。</b> 緑は照明光、赤はけられる部分。寸法は実際とは違う。
+      <br>(a) 照明側の光路を、鏡を展開して横から描いた。ガルバノの面 (青の点) は、レンズ f<sub>L</sub> と集光対物で試料の焦点面 (青の点) と共役になる。ガルバノを振ると、瞳の上で光の集まる位置 ρ が動き、試料を照らす角度が変わる。番号は表のけられる場所で、① アイリス、② ガルバノの鏡、③ レンズ f<sub>L</sub>、④ 集光対物の中、⑤ 集光対物の瞳、⑥ 試料室の開口、⑦ 試料そのもの。2 軸ガルバノでは 2 枚の鏡が s 離れているので、両方を共役面に置くことはできない。
+      <br>(b) 試料を横から見た図。上から角度 θ で照らすと、照明の帯は焦点面 (z = 0) から離れるほど横にずれる。帯の縁が球に接するときの、焦点面での幅が D/cosθ である。幅が足りないと (赤の破線)、球の上の右側と下の左側 (赤) に光が届かない。図は NA 1.1 (培地の中で 55°) の角度で描いた。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>8.3 節の表の 3 つの構成で、図 13a の ①〜⑦ の条件を計算すると次のようになる。s は 2 枚の鏡の間隔 (10 mm と仮定)、d はアイリスからガルバノまでの距離 (100 mm と仮定) である。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>場所</th><th>条件</th><th>部材案<br>f<sub>L</sub> 200 mm、D<sub>b</sub> 9 mm、d<sub>s</sub> 135 µm、NA 1.1</th><th>直径 100 µm の全視野<br>f<sub>L</sub> 100 mm、D<sub>b</sub> 10.1 mm、d<sub>s</sub> 303 µm、NA 1.1</th><th>直径 500 µm<br>f<sub>L</sub> 25 mm、D<sub>b</sub> 10.3 mm、d<sub>s</sub> 1.23 mm、NA 1.0</th></tr></thead>
+      <tbody>
+        <tr><td>① アイリス</td><td>縁の像のずれ Δz = n<sub>m</sub>·d·(f<sub>obj</sub>/f<sub>L</sub>)²<br>角度ごとの縁の動き Δz·tanθ</td><td>30 µm / 43 µm</td><td><b>120 µm / 172 µm</b></td><td><b>1.9 mm / 2.2 mm</b></td></tr>
+        <tr><td>② 2 枚目の鏡の上でのビームの動き</td><td>s × 光の振れ角 (ρ/f<sub>L</sub>)</td><td>0.17 mm</td><td>0.33 mm</td><td><b>1.2 mm</b></td></tr>
+        <tr><td>② 回転中心のずれ</td><td>Δz = n<sub>m</sub>·s·(f<sub>obj</sub>/f<sub>L</sub>)²<br>照明の範囲の動き Δz·tanθ</td><td>3 µm / 4 µm</td><td>12 µm / 17 µm</td><td><b>193 µm / 218 µm</b></td></tr>
+        <tr><td>② 鏡の大きさ</td><td>D<sub>b</sub> + 鏡の上の動き ≤ 鏡の対応ビーム径 (GVS012 は 10 mm)</td><td>9.2 mm</td><td><b>10.4 mm</b></td><td><b>11.5 mm</b></td></tr>
+        <tr><td>③ レンズ f<sub>L</sub></td><td>有効径 ≥ D<sub>b</sub> + 2ρ</td><td>15.6 mm</td><td>16.7 mm</td><td>16.3 mm (<b>F 値 約 1.5</b>)</td></tr>
+        <tr><td>④ 集光対物の中</td><td>d<sub>s</sub> ≤ FN/M (FN 26.5 なら 0.44 mm)</td><td>0.135 mm</td><td>0.303 mm</td><td><b>1.23 mm</b></td></tr>
+        <tr><td>⑤ 集光対物の瞳</td><td>NA<sub>照明</sub>/NA<sub>集光</sub> ≤ 約 0.95</td><td>1.1/1.2 = 0.92</td><td>0.92</td><td>1.0/1.1 = 0.91</td></tr>
+        <tr><td>⑥ 試料室の開口</td><td>≥ d<sub>s</sub> + 2H·tanθ</td><td>H = 0.1 mm なら 0.42 mm</td><td>0.6 mm</td><td>H = 0.5 mm なら 2.4 mm</td></tr>
+        <tr><td>⑦ 試料そのもの</td><td>d<sub>s</sub> ≥ D/cosθ</td><td><b>135 &lt; 176 µm で不足</b></td><td>303 ≥ 176 µm</td><td>1.23 mm ≥ 753 µm</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p><b>わかったこと。</b></p>
+    <ul>
+      <li><b>部材案では、最外リング (NA 1.1) で試料の上下の端が照らされない。</b> d<sub>s</sub> = 135 µm で足りるのは cosθ ≥ 100/135、つまり照明 NA 約 0.90 までである。中間のリング (NA 0.73、必要 119 µm) までは足りる。f<sub>L</sub> を短くして d<sub>s</sub> を広げる (8.3 節の表の 2 行目) か、最外リングの NA を 0.9 程度に下げる。</li>
+      <li><b>アイリスは試料と共役な面に置く。</b> 部材案は「アイリス → ガルバノ」の順なので、アイリスの縁の像が焦点面からずれ、角度ごとに照明の範囲の縁が動く。縁ではフレネルの縞も出る。アイリスはガルバノのすぐそばに置くか、リレーで作った共役面に置く。</li>
+      <li><b>2 軸ガルバノでは、共役にできるのは 1 枚の鏡だけ。</b> 部材案の f<sub>L</sub> = 200 mm ではずれは 4 µm で、ほぼ問題ない。f<sub>L</sub> を短くするほど (f<sub>obj</sub>/f<sub>L</sub>)² で大きくなり、100 µm の全視野の構成で 17 µm になる。照明の範囲に、この分の余裕を足す。</li>
+      <li><b>500 µm では、照明側がまとめて破綻する。</b> 鏡の大きさ、回転中心のずれ (218 µm)、集光対物の視野が足りない。2 枚のガルバノの間に 4f リレーを入れるか、回転中心が 1 点の 2 軸ミラー (FSM など) を使う。鏡を大きくし、集光側には倍率の低い対物を使う。</li>
+    </ul>
+    <p><b>そのほかに起きること。</b></p>
+    <ul>
+      <li><b>縁のくっきりした照明。</b> アイリスや鏡の縁で切られた照明は、焦点から離れた面で縁に縞が出る。照明の範囲の縁は、計測の視野の外に出すか、なめらかに落とす。</li>
+      <li><b>集光対物の瞳の位置合わせ。</b> 瞳は対物の筒の中にある。f<sub>L</sub> の焦点が瞳から δ ずれると、照明は平面波ではなく、少し曲がった波になる。f<sub>obj</sub> = 3 mm、δ = 1 mm では、焦点が試料から約 n<sub>m</sub>f<sub>obj</sub>²/δ ≈ 12 mm の位置にでき、視野 303 µm の両端で照明の向きが約 ±0.7° 変わる。けられではないが、照明側でよく起きる誤差である。</li>
+      <li><b>角度ごとの透過率。</b> 大きな角度ほど、対物の中の透過率が下がる。これは、同じ角度の背景で割れば打ち消せる。</li>
+    </ul>
+  </div>
+
+  <aside class="aside">
+    <p class="aside-title">数値は目安</p>
+    <p>鏡の間隔 s = 10 mm、アイリスの位置 d = 100 mm、FN 26.5 は仮の値で、GVS012 と対物の寸法は確かめていない。式は薄いレンズで考えた幾何の目安である。シミュレーション (step3_measurement.py) の照明は、範囲が無限の平面波か、どの角度でも焦点面の中心にそろったガウシアンビームで、ここで挙げたけられは入っていない。</p>
+  </aside>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="s8">
+  <h2>8. 光源と照明の条件</h2>
+  <div class="prose">
+    <p>この節では、波長、コヒーレンス、照明のビーム径と範囲、光量、偏光、照明の向きの数を検討する。どの方式でも共通に決める必要がある条件である。</p>
+
+    <h3 id="s8-1">8.1 波長</h3>
+    <p>波長を長くすると、分解能は下がるが、厚い試料には有利になる (図 14)。主な得失は次のとおりである。</p>
+    <ul>
+      <li><b>分解能。</b> 波長に比例して粗くなる。NA 1.1 + 1.2 では、532 nm で 0.23 µm、1310 nm で 0.57 µm である。</li>
+      <li><b>位相の遅れ。</b> 波長に反比例して小さくなる。屈折率差 0.02、厚さ 100 µm の試料では、532 nm で 23.6 rad (約 3.8 周)、1310 nm で 9.6 rad である。遅れが小さいほど、位相アンラップと 1 回散乱の近似が楽になる。直径 500 µm では、これの 5 倍になる。</li>
+      <li><b>散乱。</b> 細胞の大きさと同程度の構造による散乱は、波長が長いほど弱く、光がまっすぐ進む距離が延びる。多重散乱を減らすのに効く。</li>
+      <li><b>計算量。</b> 試料面の画素は波長に比例して大きくてよいので、同じ視野に必要な画素数と格子点の数が減る (7.6 節、README の計算規模)。</li>
+      <li><b>水の吸収。</b> 近赤外では水の吸収が増え、特に 1450 nm 付近は吸収が強い。1300 nm 付近までが使いやすい。</li>
+      <li><b>カメラ。</b> シリコンの CMOS は約 1000 nm まで。それより長い波長は InGaAs カメラが要り、画素数が少なく高価である。手元の ARTCAM-991SWIR (swir-camera-control プロジェクト) が候補になる。</li>
+      <li><b>試料と培地。</b> フェノールレッドは 532 nm 付近を吸収するので、含まない培地とマトリゲルを使う。光毒性は、短い波長ほど大きい。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="(a) 横の分解能の目安は、波長に比例して 405 nm の 0.18 µm から 1310 nm の 0.57 µm まで粗くなる。(b) 直径 100 µm、屈折率差 0.02 の試料による位相の遅れは、波長に反比例して 405 nm の 31 rad から 1310 nm の 9.6 rad まで小さくなる。">
+        <!-- (a) x = 60 + (λ − 400)·0.4、y = 250 − 分解能 [µm]·300 -->
+        <text x="20" y="24" class="t-bold">(a) 横の分解能の目安 (NA 1.1 + 1.2)</text>
+        <g class="s-thin">
+          <line x1="60" y1="250" x2="440" y2="250"/><line x1="60" y1="250" x2="60" y2="60"/>
+          <line x1="54" y1="190" x2="60" y2="190"/><line x1="54" y1="130" x2="60" y2="130"/><line x1="54" y1="70" x2="60" y2="70"/>
+        </g>
+        <g class="t-small t-mono t-muted" text-anchor="end">
+          <text x="50" y="254">0</text><text x="50" y="194">0.2</text><text x="50" y="134">0.4</text><text x="50" y="74">0.6 µm</text>
+        </g>
+        <polyline class="s-sim" style="stroke-width:2.2" points="62,197.2 112.8,180.7 153.2,167.5 214,147.7 325.6,111.1 424,79"/>
+        <g class="f-sim">
+          <circle cx="62" cy="197.2" r="4"/><circle cx="112.8" cy="180.7" r="4"/><circle cx="153.2" cy="167.5" r="4"/>
+          <circle cx="214" cy="147.7" r="4"/><circle cx="325.6" cy="111.1" r="4"/><circle cx="424" cy="79" r="4"/>
+        </g>
+        <g class="t-small">
+          <text x="120" y="200">532 nm：0.23 µm</text>
+          <text x="416" y="72" text-anchor="end">1310 nm：0.57 µm</text>
+        </g>
+        <rect class="f-out" x="60" y="262" width="240" height="7"/>
+        <rect x="260" y="272" width="180" height="7" style="fill:var(--sample);fill-opacity:0.3"/>
+        <text x="64" y="292" class="t-small t-muted">シリコン CMOS (〜1000 nm)</text>
+        <text x="300" y="292" class="t-small t-muted">InGaAs (900 nm〜)</text>
+
+        <!-- (b) x = 560 + (λ − 400)·0.4、y = 250 − 位相 [rad]·5 -->
+        <text x="520" y="24" class="t-bold">(b) 位相の遅れ (直径 100 µm、屈折率差 0.02)</text>
+        <g class="s-thin">
+          <line x1="560" y1="250" x2="940" y2="250"/><line x1="560" y1="250" x2="560" y2="60"/>
+          <line x1="554" y1="200" x2="560" y2="200"/><line x1="554" y1="150" x2="560" y2="150"/><line x1="554" y1="100" x2="560" y2="100"/>
+        </g>
+        <g class="t-small t-mono t-muted" text-anchor="end">
+          <text x="550" y="254">0</text><text x="550" y="204">10</text><text x="550" y="154">20</text><text x="550" y="104">30 rad</text>
+        </g>
+        <polyline class="s-sim" style="stroke-width:2.2" points="562,95 612.8,132 653.2,150.5 714,170 825.6,191 924,202"/>
+        <g class="f-sim">
+          <circle cx="562" cy="95" r="4"/><circle cx="612.8" cy="132" r="4"/><circle cx="653.2" cy="150.5" r="4"/>
+          <circle cx="714" cy="170" r="4"/><circle cx="825.6" cy="191" r="4"/><circle cx="924" cy="202" r="4"/>
+        </g>
+        <g class="t-small">
+          <text x="622" y="126">532 nm：23.6 rad</text>
+          <text x="924" y="190" text-anchor="end">1310 nm：9.6 rad</text>
+        </g>
+        <text x="750" y="76" text-anchor="middle" class="t-small t-muted">直径 500 µm では 5 倍 (532 nm で 118 rad)</text>
+        <g class="t-small t-mono t-muted" text-anchor="middle">
+          <text x="250" y="240">波長 405〜1310 nm</text><text x="750" y="240">波長 405〜1310 nm</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 14　波長による得失。</b> 点は左から 405、532、633、785、1064、1310 nm である。
+      <br>(a) 横の分解能の目安 λ<sub>0</sub>/(NA<sub>照明</sub> + NA<sub>検出</sub>) は、波長に比例して粗くなる。下の帯は、使えるカメラの波長範囲 (灰色はシリコンの CMOS、赤は InGaAs) である。
+      <br>(b) 試料による位相の遅れ 2π·Δn·L/λ<sub>0</sub> (Δn = 0.02、L = 100 µm) は、波長に反比例して小さくなる。遅れが小さいほど、アンラップと 1 回散乱の近似が楽になる。散乱そのものも、波長が長いほど弱くなる。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s8-2">8.2 コヒーレンス</h3>
+    <ul>
+      <li><b>時間的コヒーレンス (波長の幅)。</b> オフアクシスの干渉 (方式 A、B、E) では、物体光と参照光の光路差がコヒーレンス長より短くないと縞が出ない。単一縦モードのレーザー (コヒーレンス長が数 m 以上) なら光路の調整が楽である。SLD など波長の幅が広い光源はスペックルが減るが、コヒーレンス長が数十 µm しかなく、斜めの参照光と組み合わせると視野の端で縞が薄くなる。</li>
+      <li><b>空間的コヒーレンス (光源の大きさ)。</b> LED (方式 C、D) は大きさがあるので、照明の向きに広がりが出る。広がりの角度はおよそ (LED の大きさ) ÷ (試料までの距離) で、細かい縞の測定がぼける。LED を十分遠くに置くか、ピンホールで小さくする。</li>
+      <li><b>スペックル対策。</b> レーザーを使う場合は、光学系をきれいに保ち、試料なしの背景で割る (比 U/U<sub>bg</sub>) ことで、共通の汚れの模様を打ち消す。</li>
+    </ul>
+
+    <h3 id="s8-3">8.3 ビーム径と照明の範囲</h3>
+    <p>方式 A と B では、ガルバノ (または DMD) の面と試料面が共役なので、試料面での照明の範囲 d<sub>s</sub> はビーム径 D<sub>b</sub> で決まる (図 15)。</p>
+    <ul>
+      <li><b>照明の範囲。</b> d<sub>s</sub> = D<sub>b</sub> × f<sub>obj</sub> / f<sub>L</sub> である。f<sub>L</sub> はガルバノと集光対物の間のレンズ、f<sub>obj</sub> は集光対物の焦点距離である。照明の範囲は、7.4 節の必要な視野以上にする。</li>
+      <li><b>照明の角度。</b> 瞳の上での位置 ρ = f<sub>obj</sub>·NA<sub>照明</sub> まで光を振る。ガルバノの光の振れ角は ρ/f<sub>L</sub> で、機械角はその半分である。</li>
+      <li><b>2 つは同時には大きくできない。</b> d<sub>s</sub> × NA<sub>照明</sub> ≈ D<sub>b</sub> × (ガルバノの光の振れ角) が一定に保たれる (ラグランジュの不変量)。広い範囲を大きな角度で照らすには、ガルバノの鏡を大きくするか、大きく振る必要がある。</li>
+      <li><b>照明の一様さ。</b> ガウスビームの強度は、中心から離れるほど下がる。使う範囲の端で強度の落ちを 10% 以内にするには、1/e² 直径を使う範囲の約 4.4 倍にする。落ちは比 U/U<sub>bg</sub> で打ち消せるが、端の信号雑音比は下がる。均一化素子 (フラットトップ) を使う方法もある。</li>
+      <li><b>視野絞り。</b> 照明の範囲は、ガルバノの面 (試料と共役) に置いた絞りで切る。必要以上に広く照らすと、迷光が増える。</li>
+    </ul>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>例</th><th>照明の範囲 d<sub>s</sub></th><th>f<sub>obj</sub></th><th>f<sub>L</sub></th><th>ビーム径 D<sub>b</sub></th><th>ガルバノの機械角</th></tr></thead>
+      <tbody>
+        <tr><td>今の部材案 (parts_list.md)、照明 NA 1.1</td><td>135 µm (NA 1.1 では試料の上下の端が照らされない。<a href="#s7-11">7.11 節</a>)</td><td>3 mm</td><td>200 mm</td><td>9 mm</td><td>約 ±0.47°</td></tr>
+        <tr><td>直径 100 µm で必要な視野を全部照らす、照明 NA 1.1</td><td>303 µm</td><td>3 mm</td><td>100 mm</td><td>10.1 mm</td><td>約 ±0.95°</td></tr>
+        <tr><td>直径 500 µm (LUMFLN60XW)、照明 NA 1.0</td><td>1.23 mm</td><td>3 mm</td><td>25 mm</td><td>10.3 mm</td><td>約 ±3.4°</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 270" role="img" aria-label="照明側の光路。ガルバノの面のビーム径 D_b が、レンズ f_L と集光対物 f_obj で試料面に縮小され、照明の範囲 d_s = D_b × f_obj / f_L になる。ガルバノを振ると、瞳の上で光の集まる位置 ρ が動き、照明の角度 NA_ill = ρ / f_obj が変わる。">
+        <!-- 縮尺は模式的。光は左から右へ進む。中心軸は y = 125 -->
+        <line class="s-thin" x1="30" y1="125" x2="720" y2="125" style="stroke-dasharray:2 3"/>
+        <line class="s-beam" x1="40" y1="100" x2="120" y2="100"/><line class="s-beam" x1="40" y1="150" x2="120" y2="150"/>
+        <line class="s-dev" x1="112" y1="140" x2="128" y2="110"/>
+        <line class="s-beam" x1="120" y1="100" x2="320" y2="90"/><line class="s-beam" x1="120" y1="150" x2="320" y2="140"/>
+        <ellipse class="optic" cx="320" cy="115" rx="6" ry="40"/>
+        <line class="s-beam" x1="320" y1="90" x2="520" y2="105"/><line class="s-beam" x1="320" y1="140" x2="520" y2="105"/>
+        <line class="s-dash" x1="520" y1="55" x2="520" y2="195"/>
+        <circle class="f-beam" cx="520" cy="105" r="4"/>
+        <line class="s-beam" x1="520" y1="105" x2="600" y2="85"/><line class="s-beam" x1="520" y1="105" x2="600" y2="135"/>
+        <path class="optic" d="M600,70 L624,82 L624,148 L600,160 Z"/>
+        <line class="s-beam" x1="624" y1="88" x2="680" y2="112"/><line class="s-beam" x1="624" y1="130" x2="680" y2="154"/>
+        <line class="s-dash" x1="680" y1="70" x2="680" y2="180"/>
+        <!-- 寸法 -->
+        <path class="s-thin" d="M30,100 L24,100 L24,150 L30,150"/>
+        <path class="s-thin" d="M532,105 L538,105 L538,125 L532,125"/>
+        <path class="s-thin" d="M692,112 L698,112 L698,154 L692,154"/>
+        <g class="t-small">
+          <text x="18" y="129" text-anchor="end" class="t-mono">D_b</text>
+          <text x="544" y="119" class="t-mono">ρ</text>
+          <text x="704" y="137" class="t-mono">d_s</text>
+        </g>
+        <g class="t-small" text-anchor="middle">
+          <text x="120" y="70">ガルバノ</text><text x="120" y="86" class="t-muted">(試料面と共役)</text>
+          <text x="320" y="60">レンズ f_L</text>
+          <text x="520" y="44">瞳 (集光対物の後側焦点面)</text>
+          <text x="612" y="60">集光対物 f_obj</text>
+          <text x="680" y="196">試料面</text>
+        </g>
+        <rect class="box-key" x="740" y="60" width="240" height="140" rx="6"/>
+        <g class="t-small t-mono">
+          <text x="756" y="88">d_s = D_b × f_obj / f_L</text>
+          <text x="756" y="112">NA_ill = ρ / f_obj</text>
+          <text x="756" y="136">ガルバノの光の振れ角 = ρ / f_L</text>
+          <text x="756" y="166">d_s × NA_ill</text>
+          <text x="756" y="184">≈ D_b × 振れ角 (一定)</text>
+        </g>
+        <text x="20" y="250" class="t-small t-muted">縮尺は模式的。ガルバノを振ると、瞳の上の点 (緑) が動き、試料には角度の違う平行光が当たる。</text>
+      </svg>
+    </div>
+    <figcaption><b>図 15　ビーム径、照明の範囲、照明の角度の関係。</b> ガルバノの面は試料面と共役なので、ガルバノの面のビーム径 D<sub>b</sub> が、レンズ f<sub>L</sub> と集光対物 f<sub>obj</sub> で縮小されて、試料面の照明の範囲 d<sub>s</sub> になる。ガルバノを振ると、瞳の上で光が集まる位置 ρ が動き、照明の角度 NA<sub>照明</sub> = ρ/f<sub>obj</sub> が変わる。照明の範囲と角度の積は、ガルバノでのビーム径と振れ角の積で決まり、両方を同時に大きくはできない。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s8-4">8.4 光量と露光</h3>
+    <ul>
+      <li>位相の雑音は、カメラに届く光子の数で決まる。1 画素あたり飽和電子数 (今の部材案のカメラで約 11000 e<sup>−</sup>) の半分程度まで使えるよう、光量と露光時間を決める。</li>
+      <li>オフアクシスの干渉では、物体光と参照光の強さをそろえると縞のコントラストが最大になる。λ/2 板と PBS で分岐比を調整する。</li>
+      <li>レーザーなら数 mW で足りることが多い。LED (方式 C) は 1 個あたりの光が弱いので、露光が長くなる。生きた試料では、光の当て過ぎ (光毒性) にも注意する。</li>
+      <li>露光は、試料の動きと振動による位相の乱れより十分に短くする (ms 程度)。</li>
+    </ul>
+
+    <h3 id="s8-5">8.5 偏光</h3>
+    <ul>
+      <li>干渉させる物体光と参照光は、偏光をそろえる。ずれると縞のコントラストが下がる。</li>
+      <li>NA の高い斜めの照明では、界面での透過率が s 偏光と p 偏光で違い、試料の中の電場の向きも変わる。シミュレーションはスカラー波 (偏光を無視) なので、実機では偏光を固定し、試料なしの背景で割って補正する。照明の向きごとに偏光の向きが変わらないよう、円偏光を使う方法もある。</li>
+      <li>ガルバノのミラーや DMD は偏光をわずかに変えるので、取り付け後に確かめる。</li>
+    </ul>
+
+    <h3 id="s8-6">8.6 照明の向きの数と並べ方</h3>
+    <ul>
+      <li>照明の向きを増やすほど、K 空間の帽子の隙間が埋まる (<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の 5 節)。シミュレーションの 49 方向 (中心 1 + 輪 8、16、24) では、埋まった格子点は 2.1% だった (Step 4a)。</li>
+      <li>向きを増やすと、撮影時間とデータ量が増える。反復再構成 (Step 4b) と制約を組み合わせると、少ない向きでも隙間を補える。</li>
+      <li>方式 C では、照明 NA を検出 NA に合わせた輪の上に並べると、少ない枚数で効率がよい <span class="cite">[<a href="#ref-7">7</a>]</span>。</li>
+      <li>照明の向きは、実機では設計どおりにならないので、試料なしの像 (背景) のスペクトルから向きを推定して校正する。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="s9">
+  <h2>9. 比較と提案</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>観点</th><th>A ガルバノ＋干渉</th><th>B DMD＋干渉</th><th>C LED＋強度</th><th>D 低コヒーレンス</th><th>E 回転</th></tr></thead>
+      <tbody>
+        <tr><td>シミュレーション (Step 3) との対応</td><td>◎ そのまま</td><td>◎ そのまま</td><td>△ 強度だけの順モデルが要る</td><td>△ 部分コヒーレントのモデルが要る</td><td>○ 向きの扱いを変える</td></tr>
+        <tr><td>多重散乱に強い反復再構成との相性</td><td>○</td><td>○</td><td>◎ 反復が前提</td><td>○</td><td>○</td></tr>
+        <tr><td>振動への強さ</td><td>△</td><td>△</td><td>◎</td><td>◎</td><td>○</td></tr>
+        <tr><td>速さ</td><td>○ (ガルバノ)</td><td>◎ (kHz で切り替え)</td><td>○ (LED の光量しだい)</td><td>△ (焦点の走査)</td><td>△</td></tr>
+        <tr><td>費用と組み立ての難しさ</td><td>中</td><td>中〜高</td><td>低</td><td>高 (市販品なら購入)</td><td>中〜高</td></tr>
+        <tr><td>オルガノイドでの実績</td><td>細胞が中心</td><td>細胞が中心</td><td>厚い試料の例あり <span class="cite">[<a href="#ref-9">9</a>]</span></td><td>小腸オルガノイド <span class="cite">[<a href="#ref-13">13</a>]</span></td><td>浮いた細胞</td></tr>
+        <tr><td>500 µm への広げやすさ</td><td>視野、作動距離、多重散乱が課題</td><td>同左</td><td>視野を広く取りやすい</td><td>張り合わせで広げる</td><td>難しい</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p><b>提案。</b></p>
+    <ol>
+      <li><b>まず方式 A で組む。</b> シミュレーションとそのまま比べられるので、Step 1〜4b の結果を実機で確かめるのに向く。</li>
+      <li><b>方式 C を並行して検討する。</b> 安く組めて振動に強く、反復再構成とつながる。シミュレーションに強度だけの順モデルを足して、A と比べる。</li>
+      <li><b>直径 500 µm では、レンズと光源を見直す。</b> 作動距離の長い対物、視野の張り合わせ、近赤外の波長 (Step 5 で比較)、屈折率を合わせる媒質を組み合わせる。</li>
+    </ol>
+    <p>段階ごとの条件の案を、次の表にまとめる。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>項目</th><th>第 1 段階：直径 100 µm</th><th>第 2 段階：直径 500 µm</th><th>根拠</th></tr></thead>
+      <tbody>
+        <tr><td>方式</td><td>A (C を並行して検討)</td><td>A または C ＋ 視野の張り合わせ</td><td>9 節</td></tr>
+        <tr><td>波長</td><td>532 nm</td><td>近赤外 (785〜1064 nm、または 1300 nm 付近) を Step 5 で比較</td><td>8.1 節</td></tr>
+        <tr><td>対物 (2 本)</td><td>UPLSAPO60XW (水浸、NA 1.2、作動距離 0.28 mm)</td><td>LUMFLN60XW (水浸、NA 1.1、作動距離 1.5 mm) など</td><td>7.3、7.7 節</td></tr>
+        <tr><td>照明 NA / 検出 NA</td><td>1.1 / 1.2</td><td>1.0 / 1.1</td><td>7.1 節</td></tr>
+        <tr><td>必要な視野</td><td>303 µm</td><td>1.23 mm</td><td>7.4 節</td></tr>
+        <tr><td>試料面の画素</td><td>≤ 71 nm</td><td>≤ 78 nm (532 nm の場合。波長に比例して緩む)</td><td>7.6 節</td></tr>
+        <tr><td>カメラ</td><td>4000 画素級 (今の部材案の 2048 画素では視野が足りない)</td><td>張り合わせ、または大判のカメラ。近赤外なら InGaAs</td><td>7.6 節</td></tr>
+        <tr><td>照明のビーム</td><td>D<sub>b</sub> ≈ 10 mm、f<sub>L</sub> = 100 mm、照明の範囲 303 µm</td><td>D<sub>b</sub> ≈ 10 mm、f<sub>L</sub> = 25 mm、照明の範囲 1.23 mm</td><td>8.3 節</td></tr>
+        <tr><td>光源</td><td>単一縦モードのレーザー</td><td>同左 (方式 C なら LED)</td><td>8.2 節</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">まとめ</p>
+    <ul>
+      <li>ODT の方式は、「角度を変える仕組み」と「位相の測り方」の組み合わせで決まる。</li>
+      <li>レンズは、NA (分解能)、浸液 (水浸)、作動距離 (試料の中心まで届くか)、視野 (D(1 + tanθ) 以上) の 4 つで選ぶ。</li>
+      <li>照明は、波長 (分解能と厚い試料への強さの兼ね合い)、ビーム径と振れ角 (照明の範囲と角度の兼ね合い) を決める。</li>
+      <li>直径 500 µm では、視野と画素数が最も厳しい条件になる。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 参考文献 -->
+<section id="s10">
+  <h2>参考文献</h2>
+  <p class="note prose">番号は本文での初出順。<span class="tag web">Web 確認</span> は 2026-11-07 に Web で書誌を確かめたもの、<span class="tag">記憶</span> は記憶によるもので、使う前に確かめること。</p>
+  <ol class="refs">
+    <li id="ref-1"><span class="ref-no">[1]</span>W. Choi, C. Fang-Yen, K. Badizadegan, S. Oh, N. Lue, R. R. Dasari, M. S. Feld, "Tomographic phase microscopy," <i>Nature Methods</i> 4, 717–719 (2007). <span class="tag">記憶</span> 方式 A</li>
+    <li id="ref-2"><span class="ref-no">[2]</span>Y. Sung, W. Choi, C. Fang-Yen, K. Badizadegan, R. R. Dasari, M. S. Feld, "Optical diffraction tomography for high resolution live cell imaging," <i>Optics Express</i> 17, 266–277 (2009). <span class="tag">記憶</span> 方式 A</li>
+    <li id="ref-3"><span class="ref-no">[3]</span>A. Kuś, W. Krauze, P. L. Makowski, M. Kujawińska, "Holographic tomography: hardware and software solutions for 3D quantitative biomedical imaging," <i>ETRI Journal</i> 41(1), 61–72 (2019). <span class="tag web">Web 確認</span> 方式 A、総説</li>
+    <li id="ref-4"><span class="ref-no">[4]</span>Y. Kim, H. Shim, K. Kim, H. Park, J. H. Heo, J. Yoon, C. Choi, S. Jang, Y. Park, "Common-path diffraction optical tomography for investigation of three-dimensional structures and dynamics of biological cells," <i>Optics Express</i> 22(9), 10398–10407 (2014). 正誤表 <i>Optics Express</i> 23, 18996 (2015). <span class="tag web">Web 確認</span> 方式 A の変形</li>
+    <li id="ref-5"><span class="ref-no">[5]</span>S. Shin, K. Kim, J. Yoon, Y. Park, "Active illumination using a digital micromirror device for quantitative phase imaging," <i>Optics Letters</i> 40, 5407–5410 (2015). <span class="tag">記憶</span> 方式 B</li>
+    <li id="ref-6"><span class="ref-no">[6]</span>K. Lee, K. Kim, G. Kim, S. Shin, Y. Park, "Time-multiplexed structured illumination using a DMD for optical diffraction tomography," <i>Optics Letters</i> 42, 999 (2017). <span class="tag web">Web 確認</span> 方式 B</li>
+    <li id="ref-7"><span class="ref-no">[7]</span>J. Li, A. Matlock, Y. Li, Q. Chen, C. Zuo, L. Tian, "High-speed in vitro intensity diffraction tomography," <i>Advanced Photonics</i> 1(6), 066004 (2019). <span class="tag web">Web 確認</span> 方式 C</li>
+    <li id="ref-8"><span class="ref-no">[8]</span>R. Horstmeyer, J. Chung, X. Ou, G. Zheng, C. Yang, "Diffraction tomography with Fourier ptychography," <i>Optica</i> 3, 827–835 (2016). <span class="tag">記憶</span> 方式 C</li>
+    <li id="ref-9"><span class="ref-no">[9]</span>S. Chowdhury, M. Chen, R. Eckert, D. Ren, F. Wu, N. Repina, L. Waller, "High-resolution 3D refractive index microscopy of multiple-scattering samples from intensity images," <i>Optica</i> 6, 1211–1219 (2019). <span class="tag">記憶</span> 方式 C</li>
+    <li id="ref-10"><span class="ref-no">[10]</span>J. Zhu, H. Wang, L. Tian, "High-fidelity intensity diffraction tomography with a non-paraxial multiple-scattering model," <i>Optics Express</i> 30, 32808 (2022). コード github.com/bu-cisl/SSNP-IDT. <span class="tag">記憶</span> 方式 C</li>
+    <li id="ref-11"><span class="ref-no">[11]</span>J. M. Soto, J. A. Rodrigo, T. Alieva, "Label-free quantitative 3D tomographic imaging for partially coherent light microscopy," <i>Optics Express</i> 25, 15699 (2017). <span class="tag">記憶</span> 方式 D</li>
+    <li id="ref-12"><span class="ref-no">[12]</span>H. Hugonnet, Y. W. Kim, M. Lee, S. Shin, R. H. Hruban, S.-M. Hong, Y. Park, "Multiscale label-free volumetric holographic histopathology of thick-tissue slides with subcellular resolution," <i>Advanced Photonics</i> 3(2), 026004 (2021). <span class="tag web">Web 確認</span> 方式 D</li>
+    <li id="ref-13"><span class="ref-no">[13]</span>M. J. Lee ほか (Y. Park を含む), "Long-term three-dimensional high-resolution imaging of live unlabeled small intestinal organoids via low-coherence holotomography," <i>Experimental &amp; Molecular Medicine</i> 56, 2162–2170 (2024). 著者の一部は Tomocube 社と利害関係がある。<span class="tag web">Web 確認</span> 方式 D</li>
+    <li id="ref-14"><span class="ref-no">[14]</span>F. Charrière, A. Marian, F. Montfort, J. Kuehn, T. Colomb, E. Cuche, P. Marquet, C. Depeursinge, "Cell refractive index tomography by digital holographic microscopy," <i>Optics Letters</i> 31, 178 (2006). <span class="tag">記憶</span> 方式 E</li>
+    <li id="ref-15"><span class="ref-no">[15]</span>M. Habaza, B. Gilboa, Y. Roichman, N. T. Shaked, "Tomographic phase microscopy with 180° rotation of live cells in suspension by holographic optical tweezers," <i>Optics Letters</i> 40, 1881 (2015). <span class="tag">記憶</span> 方式 E</li>
+    <li id="ref-16"><span class="ref-no">[16]</span>F. Merola ほか, "Tomographic flow cytometry by digital holography," <i>Light: Science &amp; Applications</i> 6, e16241 (2017). <span class="tag">記憶</span> 方式 E</li>
+    <li id="ref-17"><span class="ref-no">[17]</span>S. O. Isikman ほか, "Lens-free optical tomographic microscope with a large imaging volume on a chip," <i>PNAS</i> 108, 7296–7301 (2011). <span class="tag">記憶</span> 方式 F</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>

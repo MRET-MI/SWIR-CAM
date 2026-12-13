@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>フーリエ光学の基礎</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]})"></script>
+<style>
+/* Layout: fdt_born_rytov.html と同じ 1 カラムの解説。本文は約 44em、図は 1040px まで広げる */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --fg: #131b20; --muted: #56636b; --line: #c9d2d7;
+  --beam: #12873f; --sim: #3d50c4; --sample: #b95a45; --sample-fill: #f1d4cb; --medium: #d8e9f1;
+  --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  --font-body: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+    --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27; --medium: #17303a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1518; --surface: #161e22; --fg: #e4ebee; --muted: #9aa8b0; --line: #34434b;
+  --beam: #3fcf76; --sim: #93a4ff; --sample: #e3937f; --sample-fill: #4a2d27; --medium: #17303a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.85; padding: 40px max(16px, env(safe-area-inset-left, 0px)) 80px;
+}
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 52px; }
+header, section { display: grid; gap: 16px; min-width: 0; }
+.prose { max-width: 44em; display: grid; gap: 0.85em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.4em; }
+li + li { margin-top: 0.3em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.4; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+h2 { font-size: 1.4rem; padding-top: 18px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin-top: 8px; }
+a { color: var(--sim); }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+.lead { font-size: 1.05rem; }
+.note { color: var(--muted); font-size: 13.5px; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+.cite { white-space: nowrap; font-size: 0.86em; color: var(--muted); }
+.cite a { color: var(--sim); text-decoration: none; }
+ol.refs { list-style: none; padding-left: 0; }
+ol.refs li { padding-left: 2.4em; text-indent: -2.4em; }
+.ref-no { display: inline-block; width: 2.4em; text-indent: 0; color: var(--muted); }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; margin: 0.4em 0; }
+.aside { max-width: 44em; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--sim);
+  border-radius: 6px; padding: 14px 18px; display: grid; gap: 0.6em; }
+.aside-title { font-family: var(--font-display); font-weight: 700; }
+
+nav.toc { font-size: 14px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; columns: 2 300px; column-gap: 32px; }
+nav.toc ol ol { columns: auto; padding-left: 1.3em; margin: 2px 0 6px; }
+nav.toc li { break-inside: avoid; }
+nav.toc ol ol a { color: var(--muted); font-size: 13px; border-bottom: none; }
+nav.toc a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); display: inline-block; padding: 1px 0; }
+nav.toc a:hover { color: var(--sim); border-bottom-color: var(--sim); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 18px 18px 14px; display: grid; gap: 12px; min-width: 0; break-inside: avoid; }
+.fig-scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--fg); }
+figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 62em; }
+figcaption b { color: var(--fg); font-weight: 500; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+thead th { font-weight: 500; color: var(--muted); font-size: 12.5px; background: var(--bg); }
+
+/* SVG の部品。緑は光、青は縞の成分とスペクトル、赤は止められる光や誤り */
+svg text { font-family: var(--font-body); font-size: 12px; fill: var(--fg); }
+svg .t-small { font-size: 11px; } svg .t-muted { fill: var(--muted); } svg .t-sim { fill: var(--sim); }
+svg .t-warn { fill: var(--sample); } svg .t-beam { fill: var(--beam); } svg .t-bold { font-weight: 700; }
+svg .t-mono { font-family: var(--font-mono); }
+.organoid { fill: var(--sample-fill); stroke: var(--sample); stroke-width: 1.5; }
+.optic { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+.disk { fill: var(--medium); stroke: var(--fg); stroke-width: 1.2; }
+.s-line { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.s-thin { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.s-dash { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 5 4; fill: none; }
+.s-beam { stroke: var(--beam); stroke-width: 2.2; fill: none; }
+.s-light { stroke: var(--beam); stroke-width: 1.6; fill: none; }
+.s-gray { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.s-warn { stroke: var(--sample); stroke-width: 1.8; fill: none; }
+.s-det { stroke: var(--fg); stroke-width: 4; stroke-linecap: round; }
+.s-sim { stroke: var(--sim); stroke-width: 2; fill: none; }
+.s-bar { stroke: var(--sim); stroke-width: 7; }
+.s-true { stroke: var(--fg); stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+.s-crop { stroke: var(--sample); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.f-win { fill: var(--sim); fill-opacity: 0.1; stroke: var(--sim); stroke-width: 1.6; }
+.f-win2 { fill: var(--sim); fill-opacity: 0.04; stroke: var(--sim); stroke-opacity: 0.45; stroke-width: 1; }
+.f-out { fill: var(--muted); fill-opacity: 0.14; }
+.g-fg { stop-color: var(--fg); }
+.p-off { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+.f-fg { fill: var(--fg); } .f-sim { fill: var(--sim); } .f-beam { fill: var(--beam); } .f-muted { fill: var(--muted); }
+
+@media print {
+  body { background: #fff; padding: 0; font-size: 11pt; }
+  figure, .table-wrap { border-color: #ccc; }
+  nav.toc { display: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">odt-organoid · docs/fourier_optics.html · 2026-11-01</p>
+  <h1>フーリエ光学の基礎</h1>
+  <p class="lead prose">フーリエ光学は、光の像を「いろいろな向きに進む平面波の足し合わせ」として考える方法である <span class="cite">[<a href="#ref-1">1</a>]</span>。土台は「物体の模様の細かさが、光の曲がる角度を決める」という対応 1 つだけで、レンズ、分解能、光の伝わり方、ホログラムまでが同じ考え方で説明できる。この資料では、それを図で順に説明する。各節の前半 (N.1 節) では考え方を図で、後半 (N.2 節など) では式とその導き方を説明する。式を追わなくても、前半と図だけで流れはつかめるようにした。</p>
+  <p class="note prose">この資料は、物体が薄い場合 (2 次元) の話である。厚い物体に広げた ODT の再構成の考え方は <a href="fdt_born_rytov.html">fdt_born_rytov.html</a> に、式とシミュレーションの詳細は <a href="theory.html">theory.html</a> にまとめた。数値は、今回のシミュレーションの条件 (波長 532 nm、培地の屈折率 1.337、照明 NA 1.1、検出 NA 1.2) で計算した。</p>
+  <nav class="toc" aria-label="目次">
+    <ol>
+      <li><a href="#s1">1. 像は縞の足し合わせ</a>
+        <ol>
+          <li><a href="#s1-1">1.1 考え方</a></li>
+          <li><a href="#s1-2">1.2 式で書くと：フーリエ変換</a></li>
+          <li><a href="#s1-3">1.3 よく使う性質</a></li>
+        </ol>
+      </li>
+      <li><a href="#s2">2. 縞は光を決まった向きに曲げる</a>
+        <ol>
+          <li><a href="#s2-1">2.1 考え方</a></li>
+          <li><a href="#s2-2">2.2 式で書くと：薄い物体が縞ごとに平面波を出す</a></li>
+        </ol>
+      </li>
+      <li><a href="#s3">3. レンズはフーリエ変換をする</a>
+        <ol>
+          <li><a href="#s3-1">3.1 考え方</a></li>
+          <li><a href="#s3-2">3.2 式で書くと：x² の項が打ち消し合う</a></li>
+        </ol>
+      </li>
+      <li><a href="#s4">4. 4f 系と瞳：分けて、選んで、組み立て直す</a>
+        <ol>
+          <li><a href="#s4-1">4.1 考え方</a></li>
+          <li><a href="#s4-2">4.2 式で書くと：瞳は掛け算、像はたたみ込み</a></li>
+        </ol>
+      </li>
+      <li><a href="#s5">5. どこまで細かく見えるか：NA と斜め照明</a>
+        <ol>
+          <li><a href="#s5-1">5.1 考え方</a></li>
+          <li><a href="#s5-2">5.2 式で書くと：窓の中心と半径</a></li>
+        </ol>
+      </li>
+      <li><a href="#s6">6. 光が進むのもフーリエで計算できる：角スペクトル法</a>
+        <ol>
+          <li><a href="#s6-1">6.1 考え方</a></li>
+          <li><a href="#s6-2">6.2 式で書くと：ヘルムホルツ方程式から</a></li>
+        </ol>
+      </li>
+      <li><a href="#s7">7. ホログラムもフーリエで読む</a>
+        <ol>
+          <li><a href="#s7-1">7.1 考え方</a></li>
+          <li><a href="#s7-2">7.2 式で書くと：ホログラムの 4 つの項</a></li>
+        </ol>
+      </li>
+      <li><a href="#s8">8. ODT とのつながりと式のまとめ</a></li>
+      <li><a href="#s9">参考文献</a></li>
+    </ol>
+  </nav>
+</header>
+
+<!-- ============================================================ 1 -->
+<section id="s1">
+  <h2>1. 像は縞の足し合わせ</h2>
+  <div class="prose">
+    <h3 id="s1-1">1.1 考え方</h3>
+    <p>和音が、高さの違う音の足し合わせでできているように、像も、細かさの違う縞模様の足し合わせで表せる (図 1)。ここでいう縞は、濃淡が正弦波の形でなめらかに変わる縞である。</p>
+    <ul>
+      <li><b>分ける。</b> どんな形も、平均の明るさと、粗い縞、少し細かい縞、もっと細かい縞、…に分けられる。縞ごとの量の一覧をスペクトルといい、分ける計算をフーリエ変換という。</li>
+      <li><b>組み立て直す。</b> 縞を全部足し戻すと、元の形に戻る。これが逆フーリエ変換である。</li>
+      <li><b>縁を作るのは細かい縞。</b> 粗い縞だけを足すと、ぼやけた丸い山にしかならない。縁をくっきりさせるには、細かい縞が要る。</li>
+    </ul>
+    <p>フーリエ光学では、この「縞ごとに分ける」ことを、光とレンズがやってくれる。2 節以降で、その仕組みを順に見ていく。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 345" role="img" aria-label="(a) 細胞の断面のような山の形は、平均と、粗い縞、少し細かい縞、細かい縞の足し合わせで表せる。(b) 縞を粗い順に足すと山の形に近づき、細かい縞を足すほど縁がくっきりする。">
+        <!-- 山の形：幅 2、周期 8 の矩形。縞 n の量は (2/(nπ))·sin(nπ/4)、平均は 0.25。
+             (a) は 1 単位 = 17.5 px、高さ 1 = 50 px。(b) は 1 単位 = 35 px、高さ 1 = 70 px -->
+        <!-- (a) 分ける -->
+        <text x="20" y="24" class="t-bold">(a) 山の形を、平均と縞に分ける</text>
+        <g class="s-thin">
+          <line x1="30" y1="110" x2="170" y2="110"/><line x1="220" y1="110" x2="360" y2="110"/>
+          <line x1="410" y1="110" x2="550" y2="110"/><line x1="600" y1="110" x2="740" y2="110"/>
+          <line x1="790" y1="110" x2="930" y2="110"/>
+        </g>
+        <polyline class="s-line" style="stroke-width:2" points="30,110 82.5,110 82.5,60 117.5,60 117.5,110 170,110"/>
+        <line class="s-sim" x1="220" y1="97.5" x2="360" y2="97.5"/>
+        <polyline class="s-sim" points="410,132.51 417,131.41 424,128.21 431,123.23 438,116.96 445,110 452,103.04 459,96.77 466,91.79 473,88.59 480,87.49 487,88.59 494,91.79 501,96.77 508,103.04 515,110 522,116.96 529,123.23 536,128.21 543,131.41 550,132.51"/>
+        <polyline class="s-sim" points="600,94.08 607,97.12 614,105.08 621,114.92 628,122.88 635,125.92 642,122.88 649,114.92 656,105.08 663,97.12 670,94.08 677,97.12 684,105.08 691,114.92 698,122.88 705,125.92 712,122.88 719,114.92 726,105.08 733,97.12 740,94.08"/>
+        <polyline class="s-sim" points="790,117.5 793.5,116.68 797,114.41 800.5,111.17 804,107.68 807.5,104.69 811,102.86 814.5,102.59 818,103.93 821.5,106.59 825,110 828.5,113.41 832,116.07 835.5,117.41 839,117.14 842.5,115.31 846,112.32 849.5,108.83 853,105.59 856.5,103.32 860,102.5 863.5,103.32 867,105.59 870.5,108.83 874,112.32 877.5,115.31 881,117.14 884.5,117.41 888,116.07 891.5,113.41 895,110 898.5,106.59 902,103.93 905.5,102.59 909,102.86 912.5,104.69 916,107.68 919.5,111.17 923,114.41 926.5,116.68 930,117.5"/>
+        <g text-anchor="middle">
+          <text x="195" y="95">＝</text><text x="385" y="95">＋</text><text x="575" y="95">＋</text>
+          <text x="765" y="95">＋</text><text x="965" y="95">＋ …</text>
+        </g>
+        <g class="t-small" text-anchor="middle">
+          <text x="100" y="150">細胞の断面 (目標)</text><text x="290" y="150">平均</text>
+          <text x="480" y="150">縞 1 (粗い)</text><text x="670" y="150">縞 2</text><text x="860" y="150">縞 3 (細かい)</text>
+        </g>
+
+        <!-- (b) 足していく -->
+        <text x="20" y="190" class="t-bold">(b) 粗い縞から順に足していく</text>
+        <line class="s-true" x1="560" y1="186" x2="584" y2="186"/>
+        <text x="590" y="190" class="t-small">目標の形</text>
+        <line class="s-sim" x1="680" y1="186" x2="704" y2="186"/>
+        <text x="710" y="190" class="t-small">足し合わせた形</text>
+        <g class="s-thin">
+          <line x1="30" y1="300" x2="310" y2="300"/><line x1="360" y1="300" x2="640" y2="300"/><line x1="690" y1="300" x2="970" y2="300"/>
+        </g>
+        <g class="s-true">
+          <polyline points="30,300 135,300 135,230 205,230 205,300 310,300"/>
+          <polyline points="360,300 465,300 465,230 535,230 535,300 640,300"/>
+          <polyline points="690,300 795,300 795,230 865,230 865,300 970,300"/>
+        </g>
+        <polyline class="s-sim" points="30,314.01 37,313.62 44,312.47 51,310.58 58,307.99 65,304.78 72,301.02 79,296.81 86,292.24 93,287.43 100,282.5 107,277.57 114,272.76 121,268.19 128,263.98 135,260.22 142,257.01 149,254.42 156,252.53 163,251.38 170,250.99 177,251.38 184,252.53 191,254.42 198,257.01 205,260.22 212,263.98 219,268.19 226,272.76 233,277.57 240,282.5 247,287.43 254,292.24 261,296.81 268,301.02 275,304.78 282,307.99 289,310.58 296,312.47 303,313.62 310,314.01"/>
+        <polyline class="s-sim" points="360,302.23 367,301.79 374,300.62 381,299.12 388,297.86 395,297.35 402,297.92 409,299.53 416,301.77 423,303.85 430,304.78 437,303.53 444,299.29 451,291.67 458,280.85 465,267.65 472,253.37 479,239.68 486,228.33 493,220.83 500,218.2 507,220.83 514,228.33 521,239.68 528,253.37 535,267.65 542,280.85 549,291.67 556,299.29 563,303.53 570,304.78 577,303.85 584,301.77 591,299.53 598,297.92 605,297.35 612,297.86 619,299.12 626,300.62 633,301.79 640,302.23"/>
+        <polyline class="s-sim" points="690,303.36 697,301.7 704,298.32 711,296.52 718,298.16 725,301.81 732,303.93 739,302.14 746,297.76 753,295.03 760,297.35 767,303.62 774,307.88 781,303.19 788,286.86 795,263.19 802,241.06 809,228.16 816,226.04 823,229.65 830,231.93 837,229.65 844,226.04 851,228.16 858,241.06 865,263.19 872,286.86 879,303.19 886,307.88 893,303.62 900,297.35 907,295.03 914,297.76 921,302.14 928,303.93 935,301.81 942,298.16 949,296.52 956,298.32 963,301.7 970,303.36"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="170" y="336">縞 1 つ</text><text x="500" y="336">縞 3 つまで</text><text x="830" y="336">縞 6 つまで</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>図 1　像は、縞の足し合わせで表せる。</b> 横軸は位置、縦軸は明るさ (または屈折率) である。
+      <br>(a) 細胞の断面のような山の形 (幅 2、周期 8) を、平均と、細かさの違う縞 (正弦波) に分けた。縞の高さは、実際に含まれる量に合わせて描いた。この形では、細かい縞ほど量が少ない。
+      <br>(b) 縞を粗い順に足していくと、山の形に近づく。粗い縞だけでは、ぼやけた丸い山にしかならない。細かい縞を足すほど、縁がくっきりする。縁の近くに残る小さな波打ちは、足した縞の数が限られているためである。4 番目の縞は、この形では量が 0 になる。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s1-2">1.2 式で書くと：フーリエ変換</h3>
+    <p><b>縞 1 枚の式。</b> 間隔 d の縞は、複素数の指数関数で書くと扱いやすい。</p>
+    \[ e^{i 2\pi \nu x} = \cos(2\pi \nu x) + i \sin(2\pi \nu x), \qquad \nu = \frac{1}{d} \]
+    <ul>
+      <li><b>ν は空間周波数。</b> 1 µm の中に縞が何本あるかを表し、単位は 1/µm である。6 節では、2π を掛けた波数 q = 2πν (rad/µm) も使う。</li>
+      <li><b>e<sup>iθ</sup> は時計の針。</b> 長さ 1、角度 θ の針である。x が進むと針が回り、その横の成分 (実部) が余弦波の縞になる。</li>
+      <li><b>複素数で、量と位置を一度に表す。</b> 縞には、濃さと山の位置の 2 つの情報がある。縞の量を複素数 G = |G| e<sup>iφ</sup> で表すと、|G| が濃さ、φ が山の位置のずれになる。</li>
+    </ul>
+    <p><b>フーリエ変換の式。</b> 形 g(x) を縞に分ける式と、縞から組み立て直す式は、次のとおりである。</p>
+    \[ G(\nu) = \int g(x)\, e^{-i 2\pi \nu x}\, dx, \qquad g(x) = \int G(\nu)\, e^{i 2\pi \nu x}\, d\nu \]
+    <ul>
+      <li><b>左の式 (分ける)。</b> 形 g に、逆向きに回る縞 e<sup>−i2πνx</sup> を掛けて足し合わせる。g がその縞を含んでいれば、掛けた結果の針は回らなくなり、足すと大きくなる。含んでいなければ、針が回って打ち消し合う。つまり G(ν) は、「g の中に、細かさ ν の縞がどれだけ含まれるか」である。</li>
+      <li><b>右の式 (組み立て直す)。</b> 縞 e<sup>i2πνx</sup> に量 G(ν) を掛けて、全部の ν について足す。</li>
+      <li><b>2 次元。</b> 像 g(x, y) では、縞を (ν<sub>x</sub>, ν<sub>y</sub>) の 2 つの数で表す。矢印 (ν<sub>x</sub>, ν<sub>y</sub>) の向きが縞を横切る向き、長さが 1/d である。図 3b や図 7 の地図は、この平面である。</li>
+    </ul>
+    \[ G(\nu_x, \nu_y) = \iint g(x, y)\, e^{-i 2\pi (\nu_x x + \nu_y y)}\, dx\, dy \]
+    <p><b>図 1 の縞の量。</b> 周期 L で繰り返す形では、縞の細かさは ν = n/L (n は整数) だけになり、積分は和になる (フーリエ級数)。高さ 1、幅 2a の山なら、n 番目の縞の量は次のとおりである。</p>
+    \[ c_n = \frac{1}{L} \int_{-a}^{a} e^{-i 2\pi n x / L}\, dx = \frac{\sin(2\pi n a / L)}{\pi n}, \qquad c_0 = \frac{2a}{L} \]
+    <p>図 1 は a = 1、L = 8 で描いた。平均は c<sub>0</sub> = 0.25 である。n と −n の 2 つの縞を合わせると、高さ 2c<sub>n</sub> の余弦波になる。その高さは n = 1、2、3、4 で 0.450、0.318、0.150、0 で、これが図 1a の縞の高さである。</p>
+
+    <h3 id="s1-3">1.3 よく使う性質</h3>
+    <p>フーリエ光学の式は、次の性質の組み合わせでほとんど説明できる。どれも 1.2 節の式に入れて、数行で確かめられる。たとえば「ずらす」は、x − x<sub>0</sub> を新しい変数に置き換えると、e<sup>−i2πνx<sub>0</sub></sup> が積分の外に出る。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>性質</th><th>式 (左が形、右が縞の量)</th><th>意味</th><th>使う所</th></tr></thead>
+      <tbody>
+        <tr><td>ずらす</td><td>\(g(x - x_0) \;\leftrightarrow\; G(\nu)\, e^{-i 2\pi \nu x_0}\)</td><td>形を動かしても、縞の量 |G| は変わらない。山の位置 (位相) だけが変わる</td><td>試料が横にずれても、スペクトルの強さは同じ</td></tr>
+        <tr><td>傾きを掛ける</td><td>\(g(x)\, e^{i 2\pi \nu_0 x} \;\leftrightarrow\; G(\nu - \nu_0)\)</td><td>斜めの平面波を掛けると、スペクトル全体が ν<sub>0</sub> だけずれる</td><td>斜め照明 (5 節)、参照光 (7 節)</td></tr>
+        <tr><td>掛け算とたたみ込み</td><td>\(g\, h \;\leftrightarrow\; G \ast H\)、\(g \ast h \;\leftrightarrow\; G\, H\)</td><td>片方での掛け算は、もう片方での「ぼかし」(たたみ込み) になる</td><td>瞳でのフィルタと像のぼけ (4 節)</td></tr>
+        <tr><td>伸び縮み</td><td>\(g(x / s) \;\leftrightarrow\; |s|\, G(s \nu)\)</td><td>形を細かくすると、スペクトルは広がる</td><td>細かい構造ほど、光を大きく曲げる (2 節)</td></tr>
+        <tr><td>実数の形</td><td>\(G(-\nu) = G(\nu)^*\)</td><td>スペクトルは原点について対称で、片側がわかれば残りもわかる</td><td>縞 1 枚が対称な 2 点で表される (図 7)</td></tr>
+        <tr><td>エネルギー</td><td>\(\int |g|^2\, dx = \int |G|^2\, d\nu\)</td><td>縞に分けても、全体のエネルギーは変わらない</td><td>光の強さの勘定</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p>たたみ込み g ∗ h は、g の各点を h の形に置き換えて足し合わせる操作で、次の式で表される。4.2 節で、像のぼけとして出てくる。</p>
+    \[ (g \ast h)(x) = \int g(x')\, h(x - x')\, dx' \]
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="s2">
+  <h2>2. 縞は光を決まった向きに曲げる</h2>
+  <div class="prose">
+    <h3 id="s2-1">2.1 考え方</h3>
+    <p>透明な物体に光を当てると、物体に含まれる縞の 1 枚 1 枚が、光を決まった向きに曲げる (図 2)。曲がる角度は、回折格子の式で決まる。</p>
+    \[ \sin\theta = \frac{\lambda}{d} \]
+    <ul>
+      <li>λ は媒質の中の波長、d は縞の間隔である。水中の緑の光 (波長 532 nm ÷ 屈折率 1.337) なら、λ ≈ 0.40 µm になる。</li>
+      <li><b>細かい縞ほど、大きく曲げる。</b> 間隔 2 µm の縞なら 11.5°、0.5 µm の縞なら 52.8° である。</li>
+      <li><b>正弦波の縞 1 枚が出す光は 3 本。</b> 縞が弱ければ、まっすぐ抜ける光 (0 次) と、左右に同じ角度で曲がる光 (±1 次) だけが出る。</li>
+      <li><b>波長より細かい縞は、光を外に出せない。</b> sinθ が 1 を超えてしまうためである。この光は、6 節のエバネッセント波になる。</li>
+    </ul>
+    <p>1 節と合わせると、物体を通った光は、物体に含まれる縞の数だけの、違う向きの平面波 (まっすぐ進む波) に分かれていることになる。向きと縞が 1 対 1 に対応するので、光の向きごとの強さを測れば、縞ごとの量 (スペクトル) がわかる。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 340" role="img" aria-label="水中の緑の光を正弦波の縞に当てると、まっすぐ抜ける光と、上下に同じ角度で曲がる光が出る。(a) 間隔 2 µm の粗い縞は光を 11.5° 曲げ、(b) 間隔 0.5 µm の細かい縞は 52.8° 曲げる。">
+        <defs>
+          <!-- 正弦波の縞：濃さ (1 + cos)/2 を 9 点で近似した濃淡 (縦方向) -->
+          <linearGradient id="g2y" x1="0" y1="0" x2="0" y2="1">
+            <stop class="g-fg" offset="0" stop-opacity="0.45"/><stop class="g-fg" offset="0.125" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="0.25" stop-opacity="0.225"/><stop class="g-fg" offset="0.375" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.5" stop-opacity="0"/><stop class="g-fg" offset="0.625" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.75" stop-opacity="0.225"/><stop class="g-fg" offset="0.875" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="1" stop-opacity="0.45"/>
+          </linearGradient>
+          <pattern id="p2a" patternUnits="userSpaceOnUse" width="16" height="40"><rect x="0" y="0" width="16" height="40" fill="url(#g2y)"/></pattern>
+          <pattern id="p2b" patternUnits="userSpaceOnUse" width="16" height="10"><rect x="0" y="0" width="16" height="10" fill="url(#g2y)"/></pattern>
+          <marker id="m2b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-beam" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- (a) 粗い縞：間隔 2 µm → 11.5°。矢印の長さは 150 -->
+        <text x="20" y="24" class="t-bold">(a) 粗い縞 (間隔 2 µm)：小さく曲がる</text>
+        <rect x="142" y="90" width="16" height="160" fill="url(#p2a)" stroke="currentColor" stroke-width="1"/>
+        <g class="s-beam">
+          <line x1="40" y1="170" x2="136" y2="170" marker-end="url(#m2b)"/>
+          <line x1="158" y1="170" x2="308" y2="170" marker-end="url(#m2b)"/>
+          <line x1="158" y1="170" x2="304.99" y2="140.09" marker-end="url(#m2b)"/>
+          <line x1="158" y1="170" x2="304.99" y2="199.91" marker-end="url(#m2b)"/>
+        </g>
+        <path class="s-thin" d="M248,170 A90,90 0 0,0 246.19,152.06"/>
+        <text x="254" y="166" class="t-small">11.5°</text>
+        <text x="60" y="160" class="t-small">照明</text>
+        <text x="150" y="272" text-anchor="middle" class="t-small">縞</text>
+        <text x="314" y="138" class="t-small">+1 次</text>
+        <text x="316" y="174" class="t-small">0 次</text>
+        <text x="314" y="208" class="t-small">−1 次</text>
+
+        <!-- (b) 細かい縞：間隔 0.5 µm → 52.8° -->
+        <text x="520" y="24" class="t-bold">(b) 細かい縞 (間隔 0.5 µm)：大きく曲がる</text>
+        <rect x="642" y="90" width="16" height="160" fill="url(#p2b)" stroke="currentColor" stroke-width="1"/>
+        <g class="s-beam">
+          <line x1="540" y1="170" x2="636" y2="170" marker-end="url(#m2b)"/>
+          <line x1="658" y1="170" x2="808" y2="170" marker-end="url(#m2b)"/>
+          <line x1="658" y1="170" x2="748.69" y2="50.52" marker-end="url(#m2b)"/>
+          <line x1="658" y1="170" x2="748.69" y2="289.48" marker-end="url(#m2b)"/>
+        </g>
+        <path class="s-thin" d="M718,170 A60,60 0 0,0 694.28,122.21"/>
+        <text x="722" y="150" class="t-small">52.8°</text>
+        <text x="560" y="160" class="t-small">照明</text>
+        <text x="650" y="272" text-anchor="middle" class="t-small">縞</text>
+        <text x="756" y="52" class="t-small">+1 次</text>
+        <text x="816" y="174" class="t-small">0 次</text>
+        <text x="756" y="296" class="t-small">−1 次</text>
+
+        <text x="500" y="328" text-anchor="middle">sinθ = λ / d　(λ = 0.40 µm：水中の緑の光)</text>
+      </svg>
+    </div>
+    <figcaption><b>図 2　縞は、光を決まった向きに曲げる。</b> 光は左から右へ進む。水中の緑の光 (波長 0.40 µm) を、正弦波の縞に垂直に当てた。縞が弱いとき、正弦波の縞 1 枚から出る光は、まっすぐ抜ける 0 次と、上下に同じ角度で曲がる ±1 次の 3 本である。
+      <br>(a) 間隔 2 µm の粗い縞は、光を 11.5° 曲げる。
+      <br>(b) 間隔 0.5 µm の細かい縞は、光を 52.8° 曲げる。細かい縞ほど、大きく曲げる。矢印の長さはそろえてあり、光の強さは表していない。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s2-2">2.2 式で書くと：薄い物体が縞ごとに平面波を出す</h3>
+    <p><b>平面波。</b> 角度 θ で進む平面波は、次のように書ける。λ は媒質の中の波長である。</p>
+    \[ u(x, z) = e^{\,i 2\pi (\nu_x x + \nu_z z)}, \qquad \nu_x = \frac{\sin\theta}{\lambda}, \quad \nu_z = \frac{\cos\theta}{\lambda} \]
+    <p>逆に言うと、横に e<sup>i2πν<sub>x</sub>x</sup> の形をした光は、sinθ = λν<sub>x</sub> の向きに進む平面波になる。これが、縞の細かさと光の向きをつなぐ式である。</p>
+    <p><b>薄い物体。</b> 薄い物体を通ると、光は場所ごとに振幅と位相が変わる。これを透過率 t(x) で表す。</p>
+    \[ u_{\mathrm{out}}(x) = t(x)\, u_{\mathrm{in}}(x), \qquad t(x) = A(x)\, e^{i\phi(x)}, \qquad \phi(x) = k_0\, \Delta n(x)\, T \]
+    <p>T は物体の厚さ、Δn は周りとの屈折率の差、k<sub>0</sub> = 2π/λ<sub>0</sub> である。透明な物体なら A = 1 で、位相 φ だけが変わる。</p>
+    <p><b>弱い正弦波の縞。</b> φ(x) = a cos(2πx/d) で a ≪ 1 のとき、e<sup>iφ</sup> ≈ 1 + iφ と近似できる。余弦を指数関数 2 つに分けると、次のようになる。</p>
+    \[ t(x) \approx 1 + i a \cos\frac{2\pi x}{d} = 1 + \frac{i a}{2}\, e^{\,i 2\pi x / d} + \frac{i a}{2}\, e^{-i 2\pi x / d} \]
+    <ul>
+      <li><b>3 つの項が 3 本の平面波になる。</b> 横の空間周波数は 0 と ±1/d なので、sinθ = 0 と ±λ/d の向きに進む。これが図 2 の 0 次と ±1 次で、回折格子の式そのものである。</li>
+      <li><b>弱い縞ほど、曲がる光は弱い。</b> ±1 次の振幅は a/2 で、強さは (a/2)² である。</li>
+      <li><b>曲がった光は、位相が 90° ずれている。</b> ±1 次には i が付いている。このずれが、4.2 節の位相差顕微鏡で効いてくる。</li>
+    </ul>
+    <p><b>斜めに照明した場合。</b> u<sub>in</sub> = e<sup>i2πν<sub>in</sub>x</sup> とすると、出てくる光の横の空間周波数は ν<sub>in</sub> と ν<sub>in</sub> ± 1/d になる (1.3 節の「傾きを掛ける」)。λ を掛けると sinθ<sub>out</sub> − sinθ<sub>in</sub> = ±λ/d となり、一般の回折格子の式になる。</p>
+    <p><b>強い縞。</b> a が大きいと近似が使えず、2 次、3 次の光も出る。m 次の振幅は、ベッセル関数 J<sub>m</sub>(a) になる (<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の 6.2 節)。</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="s3">
+  <h2>3. レンズはフーリエ変換をする</h2>
+  <div class="prose">
+    <h3 id="s3-1">3.1 考え方</h3>
+    <p>2 節で、物体を通った光は、縞ごとに違う向きの平面波に分かれることを見た。レンズを使うと、この向きの違いを、位置の違いに変えられる (図 3)。</p>
+    <ul>
+      <li><b>同じ向きの光は、1 点に集まる。</b> 平行な光は、レンズの後ろ焦点面 (レンズから焦点距離 f の面) の 1 点に集まる。物体のどこから出た光でも、向きが同じなら同じ点に集まる。</li>
+      <li><b>向きが違えば、集まる点も違う。</b> 角度 θ で進む光は、中心からおよそ f·sinθ の所に集まる。</li>
+      <li><b>後ろ焦点面には、スペクトルが並ぶ。</b> 中心には、まっすぐ抜けた光 (平均の明るさ) が来る。外側ほど、細かい縞が曲げた光が来る。点の明るさが、その縞の量である。</li>
+    </ul>
+    <p>つまりレンズは、物体の像を縞ごとに分けて並べている。計算機なら FFT (高速フーリエ変換) でやることを、レンズは光が通り抜けるだけでやっている。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 310" role="img" aria-label="(a) 縞を通った光は、まっすぐ抜ける光と上下に曲がる光に分かれ、同じ向きの光はレンズの後ろ焦点面の同じ 1 点に集まる。(b) 後ろ焦点面を正面から見ると、中心に平均の明るさ、近くに粗い縞、遠くに細かい縞の点が並ぶ。">
+        <defs>
+          <linearGradient id="g3y" x1="0" y1="0" x2="0" y2="1">
+            <stop class="g-fg" offset="0" stop-opacity="0.45"/><stop class="g-fg" offset="0.125" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="0.25" stop-opacity="0.225"/><stop class="g-fg" offset="0.375" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.5" stop-opacity="0"/><stop class="g-fg" offset="0.625" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.75" stop-opacity="0.225"/><stop class="g-fg" offset="0.875" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="1" stop-opacity="0.45"/>
+          </linearGradient>
+          <pattern id="p3" patternUnits="userSpaceOnUse" width="12" height="10"><rect x="0" y="0" width="12" height="10" fill="url(#g3y)"/></pattern>
+          <marker id="m3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-muted" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- (a) 物体は前側焦点面 (x = 110)、レンズは x = 330、後ろ焦点面は x = 550 (f = 220)。
+             ±12° の光は、後ろ焦点面で中心から f·tan12° = 46.8 の所に集まる -->
+        <text x="20" y="24" class="t-bold">(a) 同じ向きの光は、1 点に集まる</text>
+        <g class="s-gray">
+          <line x1="40" y1="140" x2="98" y2="140" marker-end="url(#m3g)"/>
+          <line x1="40" y1="160" x2="98" y2="160" marker-end="url(#m3g)"/>
+          <line x1="40" y1="180" x2="98" y2="180" marker-end="url(#m3g)"/>
+        </g>
+        <rect x="104" y="120" width="12" height="80" fill="url(#p3)" stroke="currentColor" stroke-width="1"/>
+        <path class="optic" d="M330,64 Q352,160 330,256 Q308,160 330,64 Z"/>
+        <line class="s-dash" x1="550" y1="70" x2="550" y2="250"/>
+        <g class="s-gray">
+          <polyline points="110,140 330,140 550,160"/><polyline points="110,160 330,160 550,160"/><polyline points="110,180 330,180 550,160"/>
+        </g>
+        <g class="s-light">
+          <polyline points="110,140 330,93.23 550,113.23"/><polyline points="110,160 330,113.23 550,113.23"/><polyline points="110,180 330,133.23 550,113.23"/>
+          <polyline points="110,140 330,186.77 550,206.77"/><polyline points="110,160 330,206.77 550,206.77"/><polyline points="110,180 330,226.77 550,206.77"/>
+        </g>
+        <circle class="f-muted" cx="550" cy="160" r="5"/>
+        <circle class="f-beam" cx="550" cy="113.23" r="5"/><circle class="f-beam" cx="550" cy="206.77" r="5"/>
+        <text x="562" y="117" class="t-small">+1 次が集まる点</text>
+        <text x="562" y="164" class="t-small">0 次 (まっすぐの光)</text>
+        <text x="562" y="211" class="t-small">−1 次が集まる点</text>
+        <g class="t-small" text-anchor="middle">
+          <text x="110" y="222">物体 (縞)</text><text x="330" y="276">レンズ</text><text x="550" y="268">後ろ焦点面</text>
+        </g>
+        <g class="s-thin">
+          <line x1="110" y1="292" x2="550" y2="292"/>
+          <line x1="110" y1="287" x2="110" y2="297"/><line x1="330" y1="287" x2="330" y2="297"/><line x1="550" y1="287" x2="550" y2="297"/>
+        </g>
+        <text x="220" y="286" text-anchor="middle" class="t-small t-mono">f</text>
+        <text x="440" y="286" text-anchor="middle" class="t-small t-mono">f</text>
+
+        <!-- (b) 後ろ焦点面を正面から見る。A は粗い横縞 (上下に 46.8)、B は細かい斜めの縞 (45° 方向に 90) -->
+        <text x="680" y="24" class="t-bold">(b) 後ろ焦点面を正面から見る</text>
+        <circle class="disk" cx="820" cy="160" r="110"/>
+        <circle class="f-muted" cx="820" cy="160" r="6"/>
+        <circle class="f-beam" cx="820" cy="113.23" r="5"/><circle class="f-beam" cx="820" cy="206.77" r="5"/>
+        <circle class="f-beam" cx="883.64" cy="96.36" r="5"/><circle class="f-beam" cx="756.36" cy="223.64" r="5"/>
+        <text x="828" y="176" class="t-small">平均の明るさ</text>
+        <text x="810" y="110" text-anchor="end" class="t-small">縞 A (粗い)</text>
+        <text x="892" y="92" class="t-small">縞 B (細かい)</text>
+        <text x="820" y="292" text-anchor="middle" class="t-small t-muted">中心から遠いほど細かい縞。並ぶ向きは縞の向き</text>
+      </svg>
+    </div>
+    <figcaption><b>図 3　レンズは、光を向きごとに 1 点に集める。</b> 光は左から右へ進む。
+      <br>(a) 縞を通った光は、まっすぐ抜ける光 (0 次、灰色) と、上下に曲がる光 (±1 次、緑) に分かれる。同じ向きの光は、物体のどこから出ても、レンズの後ろ焦点面の同じ 1 点に集まる。集まる位置は、中心からおよそ f·sinθ である。
+      <br>(b) 後ろ焦点面を正面から見ると、向きごとの点が並ぶ。中心はまっすぐ抜けた光で、明るさの平均にあたる。粗い横縞 A の光は中心の近くの上下に、細かい斜めの縞 B の光は遠くの斜めの位置に集まる。これが物体のスペクトル (縞の地図) で、1 節の「分ける」計算にあたる。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s3-2">3.2 式で書くと：x² の項が打ち消し合う</h3>
+    <p>レンズがフーリエ変換をする理由を、横 1 方向 (x) で、角度が小さい場合 (近軸近似) について示す。まず、物体をレンズのすぐ前に置き、後ろ焦点面 (距離 f) で光を見る。レンズの前後は同じ媒質とし、k = 2π/λ をその中の波数とする。</p>
+    <p><b>手順 1：レンズの位相。</b> レンズは中心ほど厚いので、中心を通る光ほど遅れる。この遅れの差は、中心からの距離 x の 2 乗に比例する。</p>
+    \[ t_L(x) = \exp\!\left(-\,i\,\frac{k x^2}{2f}\right) \]
+    <p>レンズを通った直後の光は、物体の光 U<sub>0</sub>(x) に t<sub>L</sub>(x) を掛けたものである。</p>
+    <p><b>手順 2：距離 f だけ進める。</b> レンズ上の点 x から出た光が、距離 f 先の点 u に届くまでの道のりは、近軸近似で f + (u − x)²/(2f) である。点 u の光は、レンズ上の全部の点から届いた光の和になる。</p>
+    \[ U_f(u) \propto \int U_0(x)\, \exp\!\left(-\,i\,\frac{k x^2}{2f}\right) \exp\!\left(i\,\frac{k (u - x)^2}{2f}\right) dx \]
+    <p><b>手順 3：2 乗の項が消える。</b> (u − x)² = u² − 2ux + x² と展開すると、x² の項が、レンズの −x² とちょうど打ち消し合う (図 4)。残るのは、x に比例する位相だけである。</p>
+    \[ U_f(u) \propto e^{\,i k u^2 / (2f)} \int U_0(x)\, \exp\!\left(-\,i\, 2\pi\, \frac{u}{\lambda f}\, x\right) dx = e^{\,i k u^2 / (2f)}\; \hat U_0\!\left(\frac{u}{\lambda f}\right) \]
+    <ul>
+      <li><b>積分はフーリエ変換そのもの。</b> 後ろ焦点面の点 u には、空間周波数 ν = u/(λf) の縞の量が来る。</li>
+      <li><b>u = f sinθ。</b> 2.2 節の ν = sinθ/λ を入れると、u = λfν = f sinθ になる。3.1 節の「中心からおよそ f·sinθ」は、この式である。</li>
+      <li><b>前に付いた位相は消せる。</b> e<sup>iku²/(2f)</sup> は余分な位相である。物体をレンズの前側焦点面 (レンズの前 f の所) に置くと、この位相も消え、ちょうどフーリエ変換になる。図 3 と図 5 で物体を前側焦点面に置いたのは、このためである。</li>
+    </ul>
+    <p><b>大きさの例。</b> 顕微鏡の対物レンズでは、試料側の屈折率 n も含めて u = f·n·sinθ となり、瞳の半径は f·NA になる。焦点距離 f = 3 mm、NA 1.2 なら、瞳の半径は 3.6 mm である。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 265" role="img" aria-label="レンズの位相 −x² と、焦点面の点 u まで進む間の位相 +(u − x)² を足すと、x² の項が打ち消し合い、x に比例する直線の位相だけが残る。">
+        <!-- 縦軸は位相 (k/(2f) を単位とする、1 = 40 px、0 は y = 130)。横軸はレンズの上の位置 x (1 = 110 px)。u = 0.5 -->
+        <text x="20" y="24" class="t-bold">x² の項が打ち消し合う</text>
+        <g class="s-thin">
+          <line x1="40" y1="130" x2="260" y2="130"/><line x1="380" y1="130" x2="600" y2="130"/><line x1="720" y1="130" x2="940" y2="130"/>
+          <line x1="150" y1="125" x2="150" y2="135"/><line x1="490" y1="125" x2="490" y2="135"/><line x1="830" y1="125" x2="830" y2="135"/>
+        </g>
+        <polyline class="s-line" style="stroke-width:2" points="40,170 51,162.4 62,155.6 73,149.6 84,144.4 95,140 106,136.4 117,133.6 128,131.6 139,130.4 150,130 161,130.4 172,131.6 183,133.6 194,136.4 205,140 216,144.4 227,149.6 238,155.6 249,162.4 260,170"/>
+        <polyline class="s-beam" points="380,40 391,51.6 402,62.4 413,72.4 424,81.6 435,90 446,97.6 457,104.4 468,110.4 479,115.6 490,120 501,123.6 512,126.4 523,128.4 534,129.6 545,130 556,129.6 567,128.4 578,126.4 589,123.6 600,120"/>
+        <line class="s-sim" style="stroke-width:2.4" x1="720" y1="80" x2="940" y2="160"/>
+        <line class="s-dash" x1="545" y1="130" x2="545" y2="146"/>
+        <text x="545" y="160" text-anchor="middle" class="t-small t-mono">x = u</text>
+        <g class="t-small t-mono t-muted" text-anchor="middle">
+          <text x="150" y="150">x = 0</text><text x="830" y="150">x = 0</text>
+        </g>
+        <g text-anchor="middle"><text x="320" y="112">＋</text><text x="660" y="112">＝</text></g>
+        <g class="t-small" text-anchor="middle">
+          <text x="150" y="196">レンズの位相：−x²</text>
+          <text x="490" y="196">進む間の位相：+(u − x)²</text>
+          <text x="830" y="196">和：u² − 2ux (直線)</text>
+        </g>
+        <g class="t-small t-muted" text-anchor="middle">
+          <text x="150" y="214">中心ほど遅れる</text>
+          <text x="490" y="214">x から u までの道のりの分</text>
+          <text x="830" y="214">x² が消える</text>
+        </g>
+        <text x="500" y="252" text-anchor="middle" class="t-small">直線の位相 −2ux は、斜めの縞 e^(−i2πνx) (ν = u/λf) を掛けることと同じ → フーリエ変換</text>
+      </svg>
+    </div>
+    <figcaption><b>図 4　レンズがフーリエ変換をする理由。</b> レンズの位相 (左) と、レンズの上の点 x から焦点面の点 u まで進む間の位相 (中) を足すと、x² の項が打ち消し合い、x に比例する位相 (右) だけが残る。x に比例する位相を掛けて足し合わせることは、斜めの縞 e<sup>−i2πνx</sup> (ν = u/(λf)) を掛けて足し合わせること、つまりフーリエ変換と同じである。そのため焦点面の点 u には、物体のうち細かさ ν の縞の量が集まる。縦軸は位相で k/(2f) を単位とし、横軸はレンズの上の位置で、u = 0.5 の場合を描いた。和のうち u² の部分は x によらないので、積分の外に出る (3.2 節の式の前に付いた位相)。</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="s4">
+  <h2>4. 4f 系と瞳：分けて、選んで、組み立て直す</h2>
+  <div class="prose">
+    <h3 id="s4-1">4.1 考え方</h3>
+    <p>焦点距離 f のレンズ 2 枚を、間隔 2f で並べた光学系を 4f 系という (図 5)。物体から像までの長さが 4f なので、この名前がある。顕微鏡の対物レンズと結像レンズも、この形で考えられる。</p>
+    <ol>
+      <li><b>レンズ 1 で分ける。</b> 光を向きごとに分けて、レンズ 1 の後ろ焦点面に並べる (フーリエ変換)。この面を瞳という。</li>
+      <li><b>瞳で選ぶ。</b> 瞳に穴 (絞り) を置くと、穴を通った向きの光だけが先へ進む (フィルタ)。</li>
+      <li><b>レンズ 2 で組み立て直す。</b> 残った光をもう一度集めて、像を作る (逆フーリエ変換)。</li>
+    </ol>
+    <p>瞳の穴の外に出た光、つまり細かい縞が大きく曲げた光は、像に戻らない。そのため像は、図 1b の「縞 3 つまで」のように縁がぼける。像ができる仕組みをこのように説明したのが、アッベの結像理論である <span class="cite">[<a href="#ref-2">2</a>]</span>。どこまで細かい縞が戻るかは、5 節で見る。</p>
+    <p>瞳は、像に手を加える場所としても使える。たとえば位相差顕微鏡は、瞳の中心を通る光 (まっすぐ抜けた光) の位相だけを 90° ずらして、透明な細胞の位相の違いを明暗に変えている <span class="cite">[<a href="#ref-3">3</a>]</span>。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 330" role="img" aria-label="焦点距離 f のレンズ 2 枚を間隔 2f で並べた 4f 系。レンズ 1 で光の向きが瞳の上の位置に変わり、瞳の絞りが外側に来る細かい縞の光を止め、レンズ 2 が残りの光で像を作る。像の断面は、細かい縞が戻らないので縁がぼける。">
+        <defs>
+          <linearGradient id="g4y" x1="0" y1="0" x2="0" y2="1">
+            <stop class="g-fg" offset="0" stop-opacity="0.45"/><stop class="g-fg" offset="0.125" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="0.25" stop-opacity="0.225"/><stop class="g-fg" offset="0.375" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.5" stop-opacity="0"/><stop class="g-fg" offset="0.625" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.75" stop-opacity="0.225"/><stop class="g-fg" offset="0.875" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="1" stop-opacity="0.45"/>
+          </linearGradient>
+          <pattern id="p4" patternUnits="userSpaceOnUse" width="12" height="8"><rect x="0" y="0" width="12" height="8" fill="url(#g4y)"/></pattern>
+        </defs>
+
+        <!-- 物体 x = 60、レンズ 1 x = 250、瞳 x = 440、レンズ 2 x = 630、像 x = 820 (f = 190)。
+             物体の中心から出た光は、レンズ 1 のあと軸に平行になり、瞳を高さ f·tanθ で通る (12° → 40.4、20° → 69.2)。
+             瞳の穴は高さ ±60 -->
+        <rect x="54" y="110" width="12" height="80" fill="url(#p4)" stroke="currentColor" stroke-width="1"/>
+        <path class="optic" d="M250,58 Q270,150 250,242 Q230,150 250,58 Z"/>
+        <path class="optic" d="M630,58 Q650,150 630,242 Q610,150 630,58 Z"/>
+        <line class="s-gray" x1="60" y1="150" x2="820" y2="150"/>
+        <polyline class="s-light" points="60,150 250,109.61 630,109.61 820,150"/>
+        <polyline class="s-light" points="60,150 250,190.39 630,190.39 820,150"/>
+        <polyline class="s-warn" points="60,150 250,80.85 436,80.85"/>
+        <polyline class="s-warn" points="60,150 250,219.15 436,219.15"/>
+        <line class="s-det" x1="440" y1="56" x2="440" y2="90"/><line class="s-det" x1="440" y1="210" x2="440" y2="244"/>
+        <line class="s-det" x1="820" y1="100" x2="820" y2="200"/>
+        <circle class="f-muted" cx="440" cy="150" r="3.5"/>
+        <circle class="f-beam" cx="440" cy="109.61" r="3.5"/><circle class="f-beam" cx="440" cy="190.39" r="3.5"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="60" y="44">物体</text><text x="250" y="44">レンズ 1</text><text x="440" y="44">瞳 (絞り)</text>
+          <text x="630" y="44">レンズ 2</text><text x="820" y="44">像 (カメラ)</text>
+          <text x="250" y="266">分ける</text><text x="440" y="266">選ぶ</text><text x="630" y="266">組み立て直す</text>
+        </g>
+        <g class="t-small t-muted" text-anchor="middle">
+          <text x="250" y="282">(フーリエ変換)</text><text x="440" y="282">(フィルタ)</text><text x="630" y="282">(逆フーリエ変換)</text>
+        </g>
+        <text x="452" y="76" class="t-small t-warn">細かい縞の光は止まる</text>
+        <text x="452" y="104" class="t-small t-beam">粗い縞の光は通る</text>
+        <text x="452" y="144" class="t-small t-muted">まっすぐの光</text>
+        <g class="s-thin">
+          <line x1="60" y1="306" x2="820" y2="306"/>
+          <line x1="60" y1="301" x2="60" y2="311"/><line x1="250" y1="301" x2="250" y2="311"/><line x1="440" y1="301" x2="440" y2="311"/>
+          <line x1="630" y1="301" x2="630" y2="311"/><line x1="820" y1="301" x2="820" y2="311"/>
+        </g>
+        <g class="t-small t-mono" text-anchor="middle">
+          <text x="155" y="300">f</text><text x="345" y="300">f</text><text x="535" y="300">f</text><text x="725" y="300">f</text>
+        </g>
+
+        <!-- 像の断面：図 1 と同じ山の形。瞳が縞 3 までしか通さないとした (1 単位 = 16.25 px、高さ 1 = 50 px) -->
+        <text x="925" y="76" text-anchor="middle" class="t-small t-bold">像の断面</text>
+        <line class="s-thin" x1="860" y1="150" x2="990" y2="150"/>
+        <polyline class="s-true" points="860,150 908.75,150 908.75,100 941.25,100 941.25,150 990,150"/>
+        <polyline class="s-sim" points="860,151.6 863.25,151.28 866.5,150.44 869.75,149.37 873,148.47 876.25,148.11 879.5,148.51 882.75,149.66 886,151.26 889.25,152.75 892.5,153.42 895.75,152.52 899,149.49 902.25,144.05 905.5,136.32 908.75,126.89 912,116.69 915.25,106.92 918.5,98.81 921.75,93.45 925,91.57 928.25,93.45 931.5,98.81 934.75,106.92 938,116.69 941.25,126.89 944.5,136.32 947.75,144.05 951,149.49 954.25,152.52 957.5,153.42 960.75,152.75 964,151.26 967.25,149.66 970.5,148.51 973.75,148.11 977,148.47 980.25,149.37 983.5,150.44 986.75,151.28 990,151.6"/>
+        <text x="860" y="178" class="t-small t-muted">破線：物体の形</text>
+        <text x="860" y="194" class="t-small t-muted">実線：像</text>
+      </svg>
+    </div>
+    <figcaption><b>図 5　4f 系：分けて、選んで、組み立て直す。</b> 光は左から右へ進む。焦点距離 f のレンズ 2 枚を、間隔 2f で並べた。物体の中心から出た光を、向きごとに描いた。レンズ 1 を通ると、光の向きは瞳の上の高さに変わる。まっすぐの光 (灰色) は瞳の中心を通り、粗い縞が曲げた光 (12°、緑) はその上下を通る。細かい縞が曲げた光 (20°、赤) はもっと外側に来て、絞りで止まる。瞳を通った光だけが、レンズ 2 で 1 点に集まり直して像になる。右のグラフは、図 1 の山の形を物体にしたときの像の断面である。細かい縞が戻らないので、縁がぼける。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s4-2">4.2 式で書くと：瞳は掛け算、像はたたみ込み</h3>
+    <p>3.2 節の結果を 2 回使う。簡単のため、2 枚のレンズの焦点距離は同じとし、像の上下の反転は無視する。</p>
+    <ol>
+      <li><b>瞳に並ぶ。</b> レンズ 1 で、物体の光 U<sub>obj</sub> のスペクトル Û<sub>obj</sub>(ν) が瞳に並ぶ。</li>
+      <li><b>瞳で掛ける。</b> 瞳の穴を表す関数 P(ν) を掛ける。穴の中で 1、外で 0 の関数で、瞳関数という。穴の半径は、空間周波数で ν<sub>N</sub> = NA/λ<sub>0</sub> である (5.2 節)。</li>
+      <li><b>像に戻す。</b> レンズ 2 で逆フーリエ変換して、像の光 U<sub>img</sub> になる。</li>
+    </ol>
+    \[ \hat U_{\mathrm{img}}(\nu) = P(\nu)\, \hat U_{\mathrm{obj}}(\nu), \qquad P(\nu) = \begin{cases} 1 & |\nu| \le \nu_N \\ 0 & |\nu| > \nu_N \end{cases} \]
+    <p>1.3 節の「掛け算とたたみ込み」を使うと、像は、物体と点像 h のたたみ込みになる (図 6)。</p>
+    \[ U_{\mathrm{img}}(x) = (U_{\mathrm{obj}} \ast h)(x), \qquad h(x) = \int P(\nu)\, e^{\,i 2\pi \nu x}\, d\nu \]
+    <ul>
+      <li><b>点像 h は、1 点の像。</b> 瞳関数の逆フーリエ変換で、物体が 1 点だけのときの像である。物体の各点が h の形にぼけて足し合わさったものが、像になる。</li>
+      <li><b>横 1 方向の穴なら sinc 関数。</b> h(x) = 2ν<sub>N</sub> sinc(2ν<sub>N</sub>x) で、sinc(t) = sin(πt)/(πt) である。最初に 0 になるのは x = 1/(2ν<sub>N</sub>) = λ<sub>0</sub>/(2NA) の所である。</li>
+      <li><b>丸い穴ならエアリー像。</b> 中心の明るい円の半径 (最初の暗い輪) は 0.61λ<sub>0</sub>/NA である。NA 1.2、波長 532 nm なら 0.27 µm になる。</li>
+      <li><b>瞳を広げるほど、点像は細くなる。</b> 1.3 節の「伸び縮み」のとおりである。</li>
+    </ul>
+    <p><b>位相差顕微鏡の式。</b> 位相の小さい透明な物体では、U<sub>obj</sub> = e<sup>iφ</sup> ≈ 1 + iφ である。1 はまっすぐ抜けた光 (瞳の中心の点) で、iφ は曲がった光である。</p>
+    <ul>
+      <li><b>ふつうの顕微鏡。</b> 像の強さは |1 + iφ|² = 1 + φ² ≈ 1 で、φ がほとんど見えない。曲がった光が 90° ずれているので、まっすぐの光と強め合いも弱め合いもしないためである (2.2 節)。</li>
+      <li><b>位相差顕微鏡。</b> 瞳の中心にだけ i を掛けて、まっすぐの光の位相を 90° ずらす。像は i + iφ = i(1 + φ) になり、強さは (1 + φ)² ≈ 1 + 2φ になる。位相 φ が、そのまま明るさの差として見える <span class="cite">[<a href="#ref-3">3</a>]</span>。</li>
+    </ul>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 280" role="img" aria-label="(a) 物体のスペクトルに瞳関数を掛けると、内側の縞だけが通る。(b) 瞳関数を逆フーリエ変換すると点像になる。(c) 物体を点像でぼかしたもの (たたみ込み) が像で、通った縞だけを足し合わせた形と同じになる。">
+        <!-- 物体は図 1 の山 (周期 8)。縞の量 c_n = sin(nπ/4)/(nπ) を 1 = 400 px で描く。瞳の半径は 3.5/8。
+             点像 h(x) = (1/8)·sin(7πx/8)/sin(πx/8) を 1 = 120 px、像は 1 = 70 px で描く。0 は y = 200 -->
+        <!-- (a) スペクトルと瞳 -->
+        <text x="20" y="24" class="t-bold">(a) スペクトルに瞳 P(ν) を掛ける</text>
+        <rect class="f-win" x="124.5" y="70" width="91" height="160"/>
+        <line class="s-thin" x1="30" y1="200" x2="310" y2="200"/>
+        <g class="s-gray">
+          <line x1="40" y1="200" x2="40" y2="187.27"/><line x1="53" y1="200" x2="53" y2="190"/>
+          <line x1="79" y1="200" x2="79" y2="212.86"/><line x1="92" y1="200" x2="92" y2="221.22"/><line x1="105" y1="200" x2="105" y2="218.01"/>
+          <line x1="235" y1="200" x2="235" y2="218.01"/><line x1="248" y1="200" x2="248" y2="221.22"/><line x1="261" y1="200" x2="261" y2="212.86"/>
+          <line x1="287" y1="200" x2="287" y2="190"/><line x1="300" y1="200" x2="300" y2="187.27"/>
+        </g>
+        <g class="f-muted">
+          <circle cx="40" cy="187.27" r="3"/><circle cx="53" cy="190" r="3"/><circle cx="66" cy="200" r="2.5"/>
+          <circle cx="79" cy="212.86" r="3"/><circle cx="92" cy="221.22" r="3"/><circle cx="105" cy="218.01" r="3"/><circle cx="118" cy="200" r="2.5"/>
+          <circle cx="222" cy="200" r="2.5"/><circle cx="235" cy="218.01" r="3"/><circle cx="248" cy="221.22" r="3"/><circle cx="261" cy="212.86" r="3"/>
+          <circle cx="274" cy="200" r="2.5"/><circle cx="287" cy="190" r="3"/><circle cx="300" cy="187.27" r="3"/>
+        </g>
+        <g class="s-sim">
+          <line x1="131" y1="200" x2="131" y2="169.99"/><line x1="144" y1="200" x2="144" y2="136.34"/><line x1="157" y1="200" x2="157" y2="109.97"/>
+          <line x1="170" y1="200" x2="170" y2="100"/>
+          <line x1="183" y1="200" x2="183" y2="109.97"/><line x1="196" y1="200" x2="196" y2="136.34"/><line x1="209" y1="200" x2="209" y2="169.99"/>
+        </g>
+        <g class="f-sim">
+          <circle cx="131" cy="169.99" r="3"/><circle cx="144" cy="136.34" r="3"/><circle cx="157" cy="109.97" r="3"/><circle cx="170" cy="100" r="3"/>
+          <circle cx="183" cy="109.97" r="3"/><circle cx="196" cy="136.34" r="3"/><circle cx="209" cy="169.99" r="3"/>
+        </g>
+        <text x="170" y="62" text-anchor="middle" class="t-small t-sim">瞳の中 (通る)</text>
+        <text x="170" y="248" text-anchor="middle" class="t-small t-muted">空間周波数 ν (1/8 ごとの棒)</text>
+        <text x="170" y="266" text-anchor="middle" class="t-small">n = −3〜3 の縞だけが通る</text>
+
+        <!-- (b) 点像 -->
+        <text x="350" y="24" class="t-bold">(b) 点像 h：瞳の逆フーリエ変換</text>
+        <line class="s-thin" x1="360" y1="200" x2="640" y2="200"/>
+        <g class="s-thin"><line x1="460" y1="195" x2="460" y2="205"/><line x1="540" y1="195" x2="540" y2="205"/></g>
+        <polyline class="s-line" style="stroke-width:2" points="360,215 367,212.83 374,206.9 381,198.79 388,190.73 395,185 402,183.37 409,186.62 416,194.27 423,204.61 430,215 437,222.46 444,224.27 451,218.64 458,205.17 465,185 472,160.73 479,135.94 486,114.56 493,100.11 500,95 507,100.11 514,114.56 521,135.94 528,160.73 535,185 542,205.17 549,218.64 556,224.27 563,222.46 570,215 577,204.61 584,194.27 591,186.62 598,183.37 605,185 612,190.73 619,198.79 626,206.9 633,212.83 640,215"/>
+        <text x="500" y="248" text-anchor="middle" class="t-small t-muted">位置 x (最初の 0 は x = ±8/7)</text>
+        <text x="500" y="266" text-anchor="middle" class="t-small">物体の 1 点が、この形にぼける</text>
+
+        <!-- (c) 像 = 物体 ∗ 点像 -->
+        <text x="680" y="24" class="t-bold">(c) 像 ＝ 物体 ∗ 点像</text>
+        <line class="s-true" x1="700" y1="46" x2="724" y2="46"/><text x="730" y="50" class="t-small">物体</text>
+        <line class="s-sim" x1="780" y1="46" x2="804" y2="46"/><text x="810" y="50" class="t-small">像</text>
+        <line class="s-thin" x1="690" y1="200" x2="970" y2="200"/>
+        <polyline class="s-true" points="690,200 795,200 795,130 865,130 865,200 970,200"/>
+        <polyline class="s-sim" points="690,202.23 697,201.79 704,200.62 711,199.12 718,197.86 725,197.35 732,197.92 739,199.53 746,201.77 753,203.85 760,204.78 767,203.53 774,199.29 781,191.67 788,180.85 795,167.65 802,153.37 809,139.68 816,128.33 823,120.83 830,118.2 837,120.83 844,128.33 851,139.68 858,153.37 865,167.65 872,180.85 879,191.67 886,199.29 893,203.53 900,204.78 907,203.85 914,201.77 921,199.53 928,197.92 935,197.35 942,197.86 949,199.12 956,200.62 963,201.79 970,202.23"/>
+        <text x="830" y="248" text-anchor="middle" class="t-small t-muted">位置 x</text>
+        <text x="830" y="266" text-anchor="middle" class="t-small">図 1b の「縞 3 つまで」と同じ形</text>
+      </svg>
+    </div>
+    <figcaption><b>図 6　瞳は掛け算、像はたたみ込み。</b> 図 1 の山の形 (周期 8) を物体にした。周期があるので、縞の細かさは 1/8 ごとになり、スペクトルは棒になる。
+      <br>(a) 物体のスペクトル (棒の高さが c<sub>n</sub>) に、半径 3.5/8 の瞳 P(ν) を掛ける。n = −3〜3 の縞 (青) だけが通り、外側の縞 (灰色) は落ちる。
+      <br>(b) 瞳関数を逆フーリエ変換すると、点像 h になる。中心の山の幅は瞳の半径に反比例し、x = ±8/7 で最初に 0 になる。周期のある物体なので、h は sinc 関数を周期 8 で繰り返した形 (1/8)·sin(7πx/8)/sin(πx/8) である。
+      <br>(c) 物体の各点を h の形にぼかして足し合わせる (たたみ込み) と、像になる。結果は、(a) で通った縞だけを足し合わせたもの (図 1b の「縞 3 つまで」) と同じである。縦軸の目盛りは、パネルごとに違う。</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="s5">
+  <h2>5. どこまで細かく見えるか：NA と斜め照明</h2>
+  <div class="prose">
+    <h3 id="s5-1">5.1 考え方</h3>
+    <p>瞳を通れる光の角度の上限を表す数字が、開口数 NA である。NA = n·sinθ<sub>max</sub> で、n は試料側の屈折率、θ<sub>max</sub> は通れる最大の角度である。2 節の式と合わせると、見える縞の細かさの限界がわかる (図 7)。</p>
+    <ul>
+      <li><b>垂直に照明する場合。</b> 間隔 d の縞が曲げた光は、n·sinθ = λ<sub>0</sub>/d の向きに進む (λ<sub>0</sub> は真空中の波長)。これが NA 以下なら、瞳を通る。見える最も細かい縞は、間隔 λ<sub>0</sub>/NA である。NA 1.2、波長 532 nm なら 0.44 µm になる (図 7a)。</li>
+      <li><b>斜めに照明する場合。</b> 照明を傾けると、まっすぐ抜ける光が瞳の端に寄り、スペクトル全体が瞳の中で横にずれる。そのぶん、垂直照明でははみ出していた細かい縞の光が、反対側から瞳に入る (図 7b)。</li>
+      <li><b>照明の向きを変えて集める場合。</b> いろいろな向きから照明して、測れた縞を集める。すると、見える縞の限界は λ<sub>0</sub>/(NA<sub>照明</sub> + NA<sub>検出</sub>) まで広がる (図 7c)。今回の条件 (照明 NA 1.1、検出 NA 1.2) では 0.23 µm である。</li>
+    </ul>
+    <p>よく知られた分解能の式 λ<sub>0</sub>/(2NA) は、照明の角度をいっぱいに広げた場合 (照明 NA = 検出 NA) にあたる。ODT で照明を 49 方向に振るのは、このためでもある。3 次元に広げた話が、<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の 5 節 (帽子を集める) である。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 345" role="img" aria-label="横方向の縞の地図に、粗い縞 A、細かい縞 B、もっと細かい縞 C を点で描いた。(a) 垂直照明では窓が中心にあり、A だけが入る。(b) 斜め照明では窓がずれ、B の片方が入る。(c) 照明の向きを変えて窓を集めると A と B が入るが、C はどの照明でも入らない。">
+        <!-- 縮尺 1 µm⁻¹ = 30 px。窓の半径 NA検出/λ0 = 2.256 µm⁻¹ → 67.67、照明によるずれ NA照明/λ0 = 2.068 µm⁻¹ → 62.03、
+             合わせた範囲の半径 129.70。A は間隔 1 µm (30)、B は 0.33 µm (90、30° の向き)、C は 0.2 µm (150、−45° の向き) -->
+        <circle class="f-fg" cx="26" cy="42" r="4"/><text x="34" y="46" class="t-small">測れる縞</text>
+        <circle class="p-off" cx="100" cy="42" r="4"/><text x="108" y="46" class="t-small">測れない縞</text>
+        <rect class="f-win" x="184" y="36" width="16" height="12"/><text x="206" y="46" class="t-small">窓 (瞳を通れる範囲)</text>
+
+        <!-- (a) 垂直照明 -->
+        <text x="20" y="24" class="t-bold">(a) 垂直照明：窓は中心</text>
+        <circle class="f-win" cx="170" cy="180" r="67.67"/>
+        <g class="f-fg">
+          <circle cx="170" cy="180" r="4"/><circle cx="200" cy="180" r="4"/><circle cx="140" cy="180" r="4"/>
+        </g>
+        <g class="p-off">
+          <circle cx="247.94" cy="135" r="4"/><circle cx="92.06" cy="225" r="4"/>
+          <circle cx="276.07" cy="286.07" r="4"/><circle cx="63.93" cy="73.93" r="4"/>
+        </g>
+        <g class="t-small t-bold"><text x="206" y="174">A</text><text x="254" y="131">B</text><text x="282" y="292">C</text></g>
+        <text x="170" y="334" text-anchor="middle" class="t-small">見える限界：0.44 µm</text>
+
+        <!-- (b) 斜め照明：窓の中心は −62.03 -->
+        <text x="350" y="24" class="t-bold">(b) 斜め照明：窓がずれる</text>
+        <circle class="f-win" cx="437.97" cy="180" r="67.67"/>
+        <g class="f-fg">
+          <circle cx="500" cy="180" r="4"/><circle cx="470" cy="180" r="4"/><circle cx="422.06" cy="225" r="4"/>
+        </g>
+        <g class="p-off">
+          <circle cx="530" cy="180" r="4"/><circle cx="577.94" cy="135" r="4"/>
+          <circle cx="606.07" cy="286.07" r="4"/><circle cx="393.93" cy="73.93" r="4"/>
+        </g>
+        <g class="t-small t-bold"><text x="536" y="174">A</text><text x="584" y="131">B</text><text x="612" y="292">C</text></g>
+        <text x="500" y="334" text-anchor="middle" class="t-small">B の左下の点が窓に入る</text>
+
+        <!-- (c) 向きを変えて集める：8 方向の窓と、それを合わせた範囲 -->
+        <text x="680" y="24" class="t-bold">(c) 照明の向きを変えて集める</text>
+        <g class="f-win2">
+          <circle cx="892.03" cy="180" r="67.67"/><circle cx="873.86" cy="136.14" r="67.67"/>
+          <circle cx="830" cy="117.97" r="67.67"/><circle cx="786.14" cy="136.14" r="67.67"/>
+          <circle cx="767.97" cy="180" r="67.67"/><circle cx="786.14" cy="223.86" r="67.67"/>
+          <circle cx="830" cy="242.03" r="67.67"/><circle cx="873.86" cy="223.86" r="67.67"/>
+        </g>
+        <circle class="s-sim" style="stroke-dasharray:6 4" cx="830" cy="180" r="129.7"/>
+        <g class="f-fg">
+          <circle cx="830" cy="180" r="4"/><circle cx="860" cy="180" r="4"/><circle cx="800" cy="180" r="4"/>
+          <circle cx="907.94" cy="135" r="4"/><circle cx="752.06" cy="225" r="4"/>
+        </g>
+        <g class="p-off"><circle cx="936.07" cy="286.07" r="4"/><circle cx="723.93" cy="73.93" r="4"/></g>
+        <g class="t-small t-bold"><text x="866" y="174">A</text><text x="914" y="131">B</text><text x="942" y="292">C</text></g>
+        <text x="830" y="44" text-anchor="middle" class="t-small t-muted">全部の窓を合わせた範囲 (破線)</text>
+        <text x="830" y="334" text-anchor="middle" class="t-small">見える限界：0.23 µm</text>
+      </svg>
+    </div>
+    <figcaption><b>図 7　どこまで細かい縞が見えるか。</b> 横方向の縞の地図 (2 次元のスペクトル) に、物体の縞を点で描いた。中心からの距離が縞の細かさ (間隔の逆数) で、向きが縞の向きである。縞 1 枚は、中心について対称な 2 点で表され、どちらか 1 点が窓に入れば、その縞は測れる。A は間隔 1 µm、B は 0.33 µm、C は 0.2 µm の縞である。青い円 (窓) は瞳を通れる範囲で、半径は NA<sub>検出</sub>/λ<sub>0</sub> である。
+      <br>(a) 垂直照明では、窓は中心にある。B と C は窓の外で、見えない。
+      <br>(b) 照明を傾けると、窓が横にずれる。B の片方が窓に入り、見えるようになる。
+      <br>(c) 照明の向きを変えて窓を集めると、半径 (NA<sub>照明</sub> + NA<sub>検出</sub>)/λ<sub>0</sub> の円 (破線) まで埋まる。C は、どの照明でも見えない。条件は波長 532 nm、照明 NA 1.1、検出 NA 1.2 で、図の縮尺もこれに合わせた。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s5-2">5.2 式で書くと：窓の中心と半径</h3>
+    <p><b>瞳が通す範囲。</b> 試料側の屈折率 n の中を角度 θ で進む光の横の空間周波数は、ν = n sinθ/λ<sub>0</sub> である (2.2 節の sinθ/λ と同じ)。瞳は θ ≤ θ<sub>max</sub> の光を通すので、通す範囲は |ν| ≤ ν<sub>N</sub> になる。</p>
+    \[ \nu_N = \frac{n \sin\theta_{\max}}{\lambda_0} = \frac{\mathrm{NA}}{\lambda_0} \]
+    <p><b>垂直照明。</b> 物体の透過率を t(x) とすると、瞳に届くのはスペクトル T(ν) そのものである。|ν| ≤ ν<sub>N</sub> の縞だけが像に戻るので、見える最も細かい縞の間隔は 1/ν<sub>N</sub> = λ<sub>0</sub>/NA である。</p>
+    <p><b>斜め照明。</b> 照明を u<sub>in</sub> = e<sup>i2πν<sub>ill</sub>x</sup> とすると、物体を通った光は t(x) e<sup>i2πν<sub>ill</sub>x</sup> で、スペクトルは T(ν − ν<sub>ill</sub>) になる (1.3 節の「傾きを掛ける」)。瞳を通るのは |ν| ≤ ν<sub>N</sub> の部分である。物体の縞の細かさ ν′ = ν − ν<sub>ill</sub> で書き直すと、測れる範囲は次のとおりである。</p>
+    \[ |\nu' + \nu_{\mathrm{ill}}| \le \nu_N \]
+    <ul>
+      <li>これは、中心が −ν<sub>ill</sub>、半径が ν<sub>N</sub> の円である。図 7b の、ずれた窓にあたる。</li>
+      <li>測ったあとで照明の傾きを割り戻す (e<sup>−i2πν<sub>ill</sub>x</sup> を掛ける) と、物体のスペクトルのうち、窓の中の部分が得られる。Step 4a で比 u/u<sub>in</sub> を使うのは、この割り戻しにあたる。</li>
+    </ul>
+    <p><b>窓を集める。</b> 照明の傾きは、|ν<sub>ill</sub>| ≤ NA<sub>照明</sub>/λ<sub>0</sub> の範囲で変えられる。窓を全部合わせると、測れる範囲は次のようになる。</p>
+    \[ |\nu'| \le \frac{\mathrm{NA}_{\text{照明}} + \mathrm{NA}_{\text{検出}}}{\lambda_0} \]
+    <p>今回の条件では、ν<sub>N</sub> = 1.2/0.532 µm = 2.26 µm<sup>−1</sup>、照明によるずれは最大 2.07 µm<sup>−1</sup> で、合わせた半径は 4.32 µm<sup>−1</sup> (間隔 0.23 µm) になる。</p>
+    <p><b>蛍光などのインコヒーレントな像。</b> 点ごとの強さ |U|² を足し合わせる像では、伝わる範囲が瞳関数の自己相関になり、半径が 2ν<sub>N</sub> に広がる。λ<sub>0</sub>/(2NA) の式は、ここから来ている。</p>
+  </div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="s6">
+  <h2>6. 光が進むのもフーリエで計算できる：角スペクトル法</h2>
+  <div class="prose">
+    <h3 id="s6-1">6.1 考え方</h3>
+    <p>平面波は、均一な媒質の中を進んでも形が変わらず、位相が回るだけである。そこで、光をいったん平面波に分けてから進めると、伝わり方を簡単に計算できる。これを角スペクトル法という (図 8)。</p>
+    <ol>
+      <li><b>分ける。</b> z = 0 の面での光を 2 次元フーリエ変換して、向きごとの平面波に分ける。</li>
+      <li><b>位相を回す。</b> 向きごとに、進んだ距離 Δz に応じた位相 e<sup>i k<sub>z</sub> Δz</sup> を掛ける。</li>
+      <li><b>組み立て直す。</b> 逆フーリエ変換で足し戻すと、z = Δz の面での光になる。</li>
+    </ol>
+    <p>位相の回る速さ k<sub>z</sub> は、向きによって違う (図 9)。</p>
+    \[ k_z = \sqrt{k^2 - q^2} = k\cos\theta \]
+    <ul>
+      <li>q は横の波数 (横の縞の細かさ) で、k = 2π/λ である。</li>
+      <li><b>斜めの光ほど、z 方向にはゆっくり回る。</b> 斜めに進む光は、z 方向に同じ距離だけ進んでも、越える山の数が少ないためである (図 9a)。</li>
+      <li><b>横の縞が波長より細かい成分は、前へ進めない。</b> q が k を超えると k<sub>z</sub> が虚数になり、少し進むだけで消えてしまう (図 9b)。これをエバネッセント波という。2 節の「波長より細かい縞は、光を外に出せない」と同じことである。</li>
+    </ul>
+    <p>BPM の「伝搬」の段階と、撮った光を計算でピント合わせし直す処理は、この方法である (<a href="theory.html">theory.html</a> の 3 節、<code>odt/bpm.py</code>)。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 205" role="img" aria-label="角スペクトル法の 3 段階。z = 0 の光をフーリエ変換で向きごとの成分に分け、成分ごとに進んだ距離に応じて位相を回し、逆フーリエ変換で足し戻すと z = Δz の光になる。山の形の光は、進むうちに回折で広がる。">
+        <defs>
+          <marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <g class="s-thin">
+          <rect x="20" y="48" width="160" height="144" rx="6"/><rect x="280" y="48" width="160" height="144" rx="6"/>
+          <rect x="540" y="48" width="160" height="144" rx="6"/><rect x="800" y="48" width="160" height="144" rx="6"/>
+          <line x1="36" y1="160" x2="164" y2="160"/><line x1="284" y1="160" x2="436" y2="160"/>
+          <line x1="544" y1="160" x2="696" y2="160"/><line x1="816" y1="160" x2="944" y2="160"/>
+        </g>
+        <g class="t-small t-bold" text-anchor="middle">
+          <text x="100" y="70">z = 0 の光</text><text x="360" y="70">向きごとの成分</text>
+          <text x="620" y="70">位相を回した成分</text><text x="880" y="70">z = Δz の光</text>
+        </g>
+
+        <!-- 光：ガウス形 (σ = 18 px)。Δz 先は σ = 26 px に広がり、低くなる -->
+        <polyline class="s-beam" points="40,159.81 45,159.53 50,158.94 55,157.8 60,155.77 65,152.45 70,147.53 75,140.94 80,133.03 85,124.67 90,117.15 95,111.89 100,110 105,111.89 110,117.15 115,124.67 120,133.03 125,140.94 130,147.53 135,152.45 140,155.77 145,157.8 150,158.94 155,159.53 160,159.81"/>
+
+        <!-- 成分：ガウス形の高さの棒 7 本 -->
+        <g class="s-bar">
+          <line x1="300" y1="160" x2="300" y2="153.2"/><line x1="320" y1="160" x2="320" y2="139.4"/>
+          <line x1="340" y1="160" x2="340" y2="120"/><line x1="360" y1="160" x2="360" y2="110"/>
+          <line x1="380" y1="160" x2="380" y2="120"/><line x1="400" y1="160" x2="400" y2="139.4"/>
+          <line x1="420" y1="160" x2="420" y2="153.2"/>
+          <line x1="560" y1="160" x2="560" y2="153.2"/><line x1="580" y1="160" x2="580" y2="139.4"/>
+          <line x1="600" y1="160" x2="600" y2="120"/><line x1="620" y1="160" x2="620" y2="110"/>
+          <line x1="640" y1="160" x2="640" y2="120"/><line x1="660" y1="160" x2="660" y2="139.4"/>
+          <line x1="680" y1="160" x2="680" y2="153.2"/>
+        </g>
+        <!-- 位相：時計の針。中心から j 番目の成分は 12°·j² だけ遅れる (図のための目安) -->
+        <g class="p-off">
+          <circle cx="560" cy="141.2" r="6"/><circle cx="580" cy="127.4" r="6"/><circle cx="600" cy="108" r="6"/>
+          <circle cx="620" cy="98" r="6"/><circle cx="640" cy="108" r="6"/><circle cx="660" cy="127.4" r="6"/>
+          <circle cx="680" cy="141.2" r="6"/>
+        </g>
+        <g class="s-line">
+          <line x1="560" y1="141.2" x2="565.71" y2="143.05"/><line x1="580" y1="127.4" x2="584.46" y2="123.39"/>
+          <line x1="600" y1="108" x2="601.25" y2="102.13"/><line x1="620" y1="98" x2="620" y2="92"/>
+          <line x1="640" y1="108" x2="641.25" y2="102.13"/><line x1="660" y1="127.4" x2="664.46" y2="123.39"/>
+          <line x1="680" y1="141.2" x2="685.71" y2="143.05"/>
+        </g>
+
+        <polyline class="s-dash" points="820,159.81 825,159.53 830,158.94 835,157.8 840,155.77 845,152.45 850,147.53 855,140.94 860,133.03 865,124.67 870,117.15 875,111.89 880,110 885,111.89 890,117.15 895,124.67 900,133.03 905,140.94 910,147.53 915,152.45 920,155.77 925,157.8 930,158.94 935,159.53 940,159.81"/>
+        <polyline class="s-beam" points="820,157.56 825,156.26 830,154.49 835,152.17 840,149.28 845,145.86 850,142.01 855,137.96 860,133.96 865,130.37 870,127.5 875,125.64 880,125 885,125.64 890,127.5 895,130.37 900,133.96 905,137.96 910,142.01 915,145.86 920,149.28 925,152.17 930,154.49 935,156.26 940,157.56"/>
+
+        <g class="s-line">
+          <line x1="184" y1="115" x2="274" y2="115" marker-end="url(#m6)"/>
+          <line x1="444" y1="115" x2="534" y2="115" marker-end="url(#m6)"/>
+          <line x1="704" y1="115" x2="794" y2="115" marker-end="url(#m6)"/>
+        </g>
+        <g class="t-small" text-anchor="middle">
+          <text x="230" y="104">① FFT</text><text x="490" y="104">② 位相を回す</text><text x="750" y="104">③ 逆 FFT</text>
+        </g>
+        <g class="t-small t-muted" text-anchor="middle">
+          <text x="230" y="134">平面波に分ける</text><text x="750" y="134">足し戻す</text>
+          <text x="100" y="182">光の振幅 (横の断面)</text><text x="360" y="182">横の波数 q (向き)</text>
+          <text x="620" y="182">斜めの成分ほど遅れる</text><text x="880" y="182">広がる (破線は z = 0)</text>
+        </g>
+        <text x="490" y="134" text-anchor="middle" class="t-small t-mono">× e^(i·kz·Δz)</text>
+      </svg>
+    </div>
+    <figcaption><b>図 8　角スペクトル法で光を進める。</b> ① 光を 2 次元フーリエ変換して、向きごとの平面波 (横の波数 q ごとの成分) に分ける。② 成分ごとに、進んだ距離 Δz に応じて位相を回す。小さな時計の針がその位相で、斜めの成分 (外側) ほど、まっすぐの成分より位相の進みが少ない。③ 逆フーリエ変換で足し戻すと、Δz 先の光になる。図は、山の形の光が進むうちに回折で広がる様子を描いた。針の角度は、図のための目安である。</figcaption>
+  </figure>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 320" role="img" aria-label="(a) まっすぐ進む波と 40° 傾いて進む波。山の間隔はどちらも波長だが、z 方向に沿って測ると、斜めの波の間隔は λ/cosθ と長い。(b) z 方向の波数 k_z は横の波数 q から半円の形で決まり、|q| が k を超える成分は前へ進めずに消える。">
+        <defs>
+          <clipPath id="c7"><rect x="280" y="60" width="180" height="160"/></clipPath>
+          <marker id="m7b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="f-beam" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="m7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+
+        <!-- (a) 山の間隔 λ = 30 px。右の波は 40° 傾き、z (右向き) に沿った山の間隔は 30/cos40° = 39.16 px -->
+        <text x="20" y="24" class="t-bold">(a) 斜めの光ほど、z 方向の山の間隔が長い</text>
+        <rect class="s-thin" x="40" y="60" width="180" height="160"/>
+        <g class="s-light">
+          <line x1="55" y1="60" x2="55" y2="220"/><line x1="85" y1="60" x2="85" y2="220"/><line x1="115" y1="60" x2="115" y2="220"/>
+          <line x1="145" y1="60" x2="145" y2="220"/><line x1="175" y1="60" x2="175" y2="220"/><line x1="205" y1="60" x2="205" y2="220"/>
+        </g>
+        <line class="s-beam" style="stroke-width:3" x1="60" y1="140" x2="200" y2="140" marker-end="url(#m7b)"/>
+        <rect class="s-thin" x="280" y="60" width="180" height="160"/>
+        <g class="s-light" clip-path="url(#c7)">
+          <line x1="280" y1="220" x2="145.73" y2="60"/><line x1="319.16" y1="220" x2="184.89" y2="60"/>
+          <line x1="358.32" y1="220" x2="224.05" y2="60"/><line x1="397.48" y1="220" x2="263.21" y2="60"/>
+          <line x1="436.64" y1="220" x2="302.37" y2="60"/><line x1="475.8" y1="220" x2="341.53" y2="60"/>
+          <line x1="514.96" y1="220" x2="380.69" y2="60"/><line x1="554.12" y1="220" x2="419.85" y2="60"/>
+          <line x1="593.28" y1="220" x2="459.01" y2="60"/>
+        </g>
+        <line class="s-beam" style="stroke-width:3" x1="310" y1="190" x2="401.92" y2="112.87" marker-end="url(#m7b)"/>
+        <g class="s-thin">
+          <line x1="40" y1="236" x2="220" y2="236"/><line x1="280" y1="236" x2="460" y2="236"/>
+          <line x1="55" y1="231" x2="55" y2="241"/><line x1="85" y1="231" x2="85" y2="241"/><line x1="115" y1="231" x2="115" y2="241"/>
+          <line x1="145" y1="231" x2="145" y2="241"/><line x1="175" y1="231" x2="175" y2="241"/><line x1="205" y1="231" x2="205" y2="241"/>
+          <line x1="280" y1="231" x2="280" y2="241"/><line x1="319.16" y1="231" x2="319.16" y2="241"/><line x1="358.32" y1="231" x2="358.32" y2="241"/>
+          <line x1="397.48" y1="231" x2="397.48" y2="241"/><line x1="436.64" y1="231" x2="436.64" y2="241"/>
+        </g>
+        <g class="t-small" text-anchor="middle">
+          <text x="130" y="262">z 方向の間隔 = λ</text><text x="370" y="262">z 方向の間隔 = λ / cosθ</text>
+        </g>
+        <g class="t-small t-muted" text-anchor="middle">
+          <text x="130" y="280">まっすぐ進む波</text><text x="370" y="280">40° 傾いて進む波</text>
+        </g>
+        <text x="250" y="306" text-anchor="middle" class="t-small">同じ距離を進んでも、斜めの波は越える山が少ない</text>
+
+        <!-- (b) k = 120 px。半円 k_z = √(k² − q²)。検出 NA 1.2 の範囲は |q| ≤ 0.8975k = 107.7 px -->
+        <text x="540" y="24" class="t-bold">(b) k_z と横の波数 q の関係</text>
+        <rect class="f-out" x="560" y="80" width="80" height="140"/><rect class="f-out" x="880" y="80" width="80" height="140"/>
+        <line class="s-thin" x1="556" y1="220" x2="968" y2="220" marker-end="url(#m7a)"/>
+        <line class="s-thin" x1="760" y1="240" x2="760" y2="62" marker-end="url(#m7a)"/>
+        <path class="s-sim" style="stroke-width:2.2" d="M640,220 A120,120 0 0,1 880,220"/>
+        <g class="s-thin"><line x1="640" y1="215" x2="640" y2="225"/><line x1="880" y1="215" x2="880" y2="225"/></g>
+        <line class="s-dash" x1="837.13" y1="128.07" x2="837.13" y2="220"/>
+        <line class="s-dash" x1="760" y1="128.07" x2="837.13" y2="128.07"/>
+        <circle class="f-beam" cx="837.13" cy="128.07" r="4.5"/>
+        <path class="s-line" d="M652.3,248 L652.3,254 L867.7,254 L867.7,248"/>
+        <g class="t-small t-mono">
+          <text x="640" y="238" text-anchor="middle">−k</text><text x="880" y="238" text-anchor="middle">k</text>
+          <text x="968" y="238" text-anchor="end">q</text><text x="766" y="70">k_z</text>
+          <text x="845" y="114">k_z = k cos40°</text>
+        </g>
+        <text x="845" y="100" class="t-small">40° の光</text>
+        <text x="752" y="92" text-anchor="end" class="t-small">まっすぐの光 (k_z = k)</text>
+        <g class="t-small t-muted" text-anchor="middle">
+          <text x="600" y="190">エバネッセント</text><text x="600" y="206">(すぐ消える)</text>
+          <text x="920" y="190">エバネッセント</text><text x="920" y="206">(すぐ消える)</text>
+        </g>
+        <text x="760" y="272" text-anchor="middle" class="t-small">検出 NA 1.2 で測れる範囲</text>
+      </svg>
+    </div>
+    <figcaption><b>図 9　向きによって、位相の回り方が違う。</b>
+      <br>(a) 左はまっすぐ進む平面波、右は 40° 傾いて進む平面波で、緑の線が波の山である。z は右向きにとった。どちらも山の間隔は波長 λ だが、z 方向に沿って測ると、斜めの波の山の間隔は λ/cosθ と長くなる。そのため、z 方向に同じ距離だけ進んでも、斜めの波は位相の回り方が少ない。
+      <br>(b) 横軸は横の波数 q、縦軸は z 方向の波数 k<sub>z</sub> である。k<sub>z</sub> = √(k² − q²) なので、半円 (青) になる。|q| が k を超える成分 (灰色の範囲) は前へ進めず、すぐ消える (エバネッセント波)。下の括弧は、検出 NA 1.2 で測れる範囲 (|q| ≤ k<sub>0</sub>·NA = 0.90k) である。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s6-2">6.2 式で書くと：ヘルムホルツ方程式から</h3>
+    <p>この節では、<a href="theory.html">theory.html</a> と同じく、波数 q = 2πν (rad/µm) で書く。k = 2πn/λ<sub>0</sub> は媒質の中の波数である。</p>
+    <p><b>手順 1：光の式。</b> 均一な媒質の中を進む、1 つの波長の光は、次のヘルムホルツ方程式に従う。</p>
+    \[ \left(\nabla^2 + k^2\right) u(x, y, z) = 0 \]
+    <p><b>手順 2：平面波を入れる。</b> u = e<sup>i(q<sub>x</sub>x + q<sub>y</sub>y + k<sub>z</sub>z)</sup> を入れると、∇² は −(q<sub>x</sub>² + q<sub>y</sub>² + k<sub>z</sub>²) を掛けることになる。そのため、次の関係を満たせば解になる。</p>
+    \[ q_x^2 + q_y^2 + k_z^2 = k^2 \quad\Longrightarrow\quad k_z = \sqrt{k^2 - |\mathbf q|^2} \]
+    <p>光の矢印 (q<sub>x</sub>, q<sub>y</sub>, k<sub>z</sub>) の長さが k に決まっている、という条件である。fdt_born_rytov.html の「光の矢印は、向きが変わっても長さ k が一定」と同じことである。</p>
+    <p><b>手順 3：重ね合わせる。</b> 方程式は線形なので、平面波の足し合わせも解になる。平面波の量には、z = 0 の光を 2 次元フーリエ変換した û(q; 0) を使う。</p>
+    \[ u(x, y, z) = \iint \hat u(\mathbf q; 0)\, e^{\,i (q_x x + q_y y)}\, e^{\,i k_z z}\, \frac{dq_x\, dq_y}{(2\pi)^2} \]
+    <p>z だけ進めるには、平面波ごとに e<sup>ik<sub>z</sub>z</sup> を掛ければよい。これが 6.1 節の 3 段階を式にしたものである。</p>
+    \[ \hat u(\mathbf q; z) = \hat u(\mathbf q; 0)\, H(\mathbf q; z), \qquad H(\mathbf q; z) = e^{\,i k_z(\mathbf q)\, z} \]
+    <p>H を、自由空間の伝達関数という。4.2 節の瞳関数 P と同じく、スペクトルに掛ける関数である。光学系全体も、スペクトルに掛ける関数を順に掛けていくことで計算できる。</p>
+    <ul>
+      <li><b>エバネッセント波。</b> |q| > k では k<sub>z</sub> = iκ (κ = √(|q|² − k²)) となり、H = e<sup>−κz</sup> で弱まっていく。たとえば |q| = 1.2k なら κ = 0.66k = 10.5 rad/µm で、0.1 µm 進むと約 1/3 になる。</li>
+      <li><b>近軸近似 (フレネル近似)。</b> 角度が小さいと、k<sub>z</sub> ≈ k − |q|²/(2k) と近似できる。H ≈ e<sup>ikz</sup> e<sup>−i|q|²z/(2k)</sup> となり、3.2 節の「道のりは f + (u − x)²/(2f)」は、これを位置の側で書いたものである。角度が大きいほど、この近似の誤差は大きい。</li>
+      <li><b>包絡線で書く。</b> 計算では、まっすぐ進む波 e<sup>ikz</sup> を除いた包絡線 U = u e<sup>−ikz</sup> を扱う。伝達関数は e<sup>i(k<sub>z</sub> − k)Δz</sup> になる (theory.html の 3 節)。指数の (k<sub>z</sub> − k)Δz = −k(1 − cosθ)Δz は、図 8 の時計の針の遅れにあたる。θ = 40°、Δz = 1 µm なら −3.7 rad である。</li>
+      <li><b>FFT の格子。</b> 間隔 Δx、N 点の格子では、q の刻みは 2π/(NΔx)、扱える最大の |q| は π/Δx である。進む光を全部表すには π/Δx ≥ k、つまり Δx ≤ λ/2 が要る。Step 1〜3 の格子 (Δx = 0.1 µm) は、水中の λ/2 = 0.2 µm より細かい。</li>
+      <li><b>FFT は周期的。</b> 計算領域の端から出た光は、反対側の端から戻ってくる。BPM で領域の端に吸収層を置くのは、このためである (theory.html の 4.4 節)。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="s7">
+  <h2>7. ホログラムもフーリエで読む</h2>
+  <div class="prose">
+    <h3 id="s7-1">7.1 考え方</h3>
+    <p>カメラが記録できるのは光の強さだけで、位相は記録できない。そこで、試料を通った光に、少し斜めの参照光を重ねて干渉させる (図 10a)。カメラには細かい干渉縞 (ホログラム) が写り、試料による位相の遅れは、縞のずれとして記録される。この方法をオフアクシス・ホログラフィという <span class="cite">[<a href="#ref-4">4</a>]</span>。</p>
+    <ul>
+      <li><b>スペクトルが 3 つに分かれる。</b> ホログラムをフーリエ変換すると、中央 (明るさの成分) と、その両側 (試料の光とその鏡像) の 3 か所に分かれる (図 10b)。参照光の傾きの分だけ、試料の光のスペクトルがずれて現れるためである。</li>
+      <li><b>片側を切り出す。</b> 試料の光の成分だけを切り出して中央に戻し、逆フーリエ変換すると、試料の光の振幅と位相 (複素場) が得られる (図 10c) <span class="cite">[<a href="#ref-5">5</a>, <a href="#ref-6">6</a>]</span>。</li>
+      <li><b>分かれるための条件。</b> 中央の成分の半径は、試料の光の成分の 2 倍ある。重ならないように、参照光の傾きで、試料の光の成分を、その半径の 3 倍以上ずらす必要がある。カメラの画素も、それに見合う細かさが要る (theory.html の 7.3 節)。</li>
+    </ul>
+    <p>Step 3 の計測シミュレーションでは、この手順でホログラムから複素場を取り出している (<code>odt/holography.py</code>、theory.html の 7.2 節)。</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="(a) 試料を通った光に少し斜めの参照光を重ねると、カメラに細かい干渉縞が写る。(b) ホログラムのスペクトルは、中央の明るさの成分と、上下の試料の光とその鏡像に分かれる。(c) 試料の光の成分だけを切り出して中央に移し、逆フーリエ変換すると、振幅と位相がわかる。">
+        <defs>
+          <linearGradient id="g8y" x1="0" y1="0" x2="0" y2="1">
+            <stop class="g-fg" offset="0" stop-opacity="0.45"/><stop class="g-fg" offset="0.125" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="0.25" stop-opacity="0.225"/><stop class="g-fg" offset="0.375" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.5" stop-opacity="0"/><stop class="g-fg" offset="0.625" stop-opacity="0.066"/>
+            <stop class="g-fg" offset="0.75" stop-opacity="0.225"/><stop class="g-fg" offset="0.875" stop-opacity="0.384"/>
+            <stop class="g-fg" offset="1" stop-opacity="0.45"/>
+          </linearGradient>
+          <pattern id="p8" patternUnits="userSpaceOnUse" width="50" height="6"><rect x="0" y="0" width="50" height="6" fill="url(#g8y)"/></pattern>
+          <marker id="m8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-beam" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="m8g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="f-muted" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="m8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+
+        <!-- (a) 参照光は 12° 上向きに傾ける。カメラは x = 260 -->
+        <text x="20" y="24" class="t-bold">(a) 斜めの参照光と重ねる</text>
+        <line class="s-beam" x1="20" y1="160" x2="54" y2="160" marker-end="url(#m8b)"/>
+        <circle class="organoid" cx="90" cy="160" r="30"/>
+        <g class="s-beam">
+          <line x1="124" y1="135" x2="250" y2="135" marker-end="url(#m8b)"/>
+          <line x1="124" y1="160" x2="250" y2="160" marker-end="url(#m8b)"/>
+          <line x1="124" y1="185" x2="250" y2="185" marker-end="url(#m8b)"/>
+        </g>
+        <g class="s-gray" style="stroke-dasharray:5 4">
+          <line x1="150" y1="149.26" x2="250" y2="128" marker-end="url(#m8g)"/>
+          <line x1="150" y1="189.26" x2="250" y2="168" marker-end="url(#m8g)"/>
+          <line x1="150" y1="229.26" x2="250" y2="208" marker-end="url(#m8g)"/>
+        </g>
+        <line class="s-det" x1="260" y1="90" x2="260" y2="230"/>
+        <rect x="278" y="128" width="50" height="64" fill="url(#p8)" stroke="currentColor" stroke-width="1"/>
+        <g class="t-small">
+          <text x="90" y="210" text-anchor="middle">試料</text>
+          <text x="150" y="124">試料の光</text>
+          <text x="150" y="250">参照光 (少し斜め)</text>
+          <text x="260" y="80" text-anchor="middle">カメラ</text>
+          <text x="303" y="210" text-anchor="middle">ホログラム</text>
+        </g>
+        <text x="303" y="226" text-anchor="middle" class="t-small t-muted">(正面から見る)</text>
+
+        <!-- (b) スペクトル：中央の成分の半径 44、試料の光の成分の半径 22、ずれ 80 (> 3 × 22) -->
+        <text x="360" y="24" class="t-bold">(b) ホログラムのスペクトル</text>
+        <rect class="s-thin" x="390" y="50" width="220" height="220"/>
+        <circle class="f-out" cx="500" cy="160" r="44"/>
+        <circle class="f-fg" cx="500" cy="160" r="3"/>
+        <circle class="f-win" cx="500" cy="80" r="22"/>
+        <circle class="f-win2" style="stroke-dasharray:4 3" cx="500" cy="240" r="22"/>
+        <rect class="s-crop" x="474" y="54" width="52" height="52"/>
+        <g class="t-small">
+          <text x="534" y="84">試料の光 (U R*)</text>
+          <text x="534" y="244">鏡像 (U* R)</text>
+          <text x="550" y="164">明るさの成分</text>
+          <text x="550" y="180" class="t-mono t-muted">|U|² + |R|²</text>
+        </g>
+        <text x="468" y="74" text-anchor="end" class="t-small t-warn">切り出す</text>
+
+        <!-- (c) 中央に移して逆 FFT -->
+        <text x="650" y="24" class="t-bold">(c) 片側を切り出して戻す</text>
+        <rect class="s-thin" x="670" y="110" width="100" height="100"/>
+        <circle class="f-win" cx="720" cy="160" r="22"/>
+        <line class="s-line" x1="780" y1="160" x2="838" y2="160" marker-end="url(#m8a)"/>
+        <rect class="s-thin" x="846" y="120" width="64" height="64"/>
+        <circle class="f-out" cx="878" cy="152" r="22"/>
+        <rect class="s-thin" x="922" y="120" width="64" height="64"/>
+        <circle class="organoid" cx="954" cy="152" r="22"/>
+        <g class="t-small" text-anchor="middle">
+          <text x="720" y="100">中央に移す</text><text x="809" y="150">逆 FFT</text>
+          <text x="878" y="202">振幅</text><text x="954" y="202">位相</text>
+        </g>
+        <text x="828" y="240" text-anchor="middle" class="t-small">試料の光の振幅と位相がわかる</text>
+      </svg>
+    </div>
+    <figcaption><b>図 10　オフアクシス・ホログラフィ。</b>
+      <br>(a) 試料を通った光 (緑) に、少し斜めの参照光 (灰色の破線) を重ねると、カメラに細かい干渉縞 (ホログラム) が写る。試料による位相の遅れは、縞のずれとして記録される。
+      <br>(b) ホログラムを 2 次元フーリエ変換すると、スペクトルが 3 か所に分かれる。中央は明るさの成分で、上下が試料の光とその鏡像である。参照光の傾きの分だけ、試料の光のスペクトルがずれて現れる。中央の成分の半径は、試料の光の成分の 2 倍ある。
+      <br>(c) 試料の光の成分 (赤の破線の枠) だけを切り出して中央に移し、逆フーリエ変換すると、振幅と位相がわかる。</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3 id="s7-2">7.2 式で書くと：ホログラムの 4 つの項</h3>
+    <p>theory.html の 7.2 節と同じく、試料の光を U、参照光を R = e<sup>−i2π<b>ν</b><sub>c</sub>·<b>r</b></sup> (振幅 1 の斜めの平面波) とする。<b>ν</b><sub>c</sub> をキャリア周波数という。カメラが記録する強さは、次の 4 つの項の和になる。</p>
+    \[ I = |U + R|^2 = |U|^2 + |R|^2 + U R^* + U^* R \]
+    <ul>
+      <li><b>|R|² = 1。</b> 一様な明るさで、スペクトルは原点の 1 点である。</li>
+      <li><b>|U|²。</b> 試料の光の強さである。スペクトルは Û の自己相関になり、Û が半径 ν<sub>N</sub> の円の中にあるので、半径 2ν<sub>N</sub> の円の中に広がる。図 10b の中央の成分である。</li>
+      <li><b>U R*。</b> R* = e<sup>+i2π<b>ν</b><sub>c</sub>·<b>r</b></sup> を掛けた形なので、スペクトルは Û(<b>ν</b> − <b>ν</b><sub>c</sub>) で、+<b>ν</b><sub>c</sub> を中心とする半径 ν<sub>N</sub> の円に入る (1.3 節の「傾きを掛ける」)。これが欲しい成分である。</li>
+      <li><b>U* R。</b> U R* の複素共役で、スペクトルは −<b>ν</b><sub>c</sub> の側に、原点について対称に現れる。これが鏡像である。</li>
+    </ul>
+    <p><b>取り出し方。</b> +<b>ν</b><sub>c</sub> を中心とする半径 ν<sub>N</sub> の円だけを切り出し、原点へ移してから逆フーリエ変換すると、U が得られる。原点へ移すことは、位置の側で e<sup>−i2π<b>ν</b><sub>c</sub>·<b>r</b></sup> を掛けて、参照光の傾きを取り除くことにあたる。実際には、試料なしの背景 U<sub>bg</sub> も同じ手順で取り出し、比 U/U<sub>bg</sub> を使う。比をとると、光学系の共通の歪みが打ち消し合う。撮影ごとの位相のずれ (ドリフト) は、試料の外側で比の位相の平均が 0 になるように補正する (theory.html の 7.5 節)。</p>
+    <p><b>重ならない条件。</b> 中央の成分 (半径 2ν<sub>N</sub>) と U R* の円 (半径 ν<sub>N</sub>) が重ならないためには、|<b>ν</b><sub>c</sub>| ≥ 3ν<sub>N</sub> が要る。</p>
+    <p><b>カメラの画素の条件。</b> 画素の間隔を p (試料面に換算) とすると、扱える空間周波数は縦横それぞれ 1/(2p) までである。キャリアを斜め 45° に取ると、2 つの条件を両立させるには p ≤ λ<sub>0</sub>/(6.24 NA) が要る。Step 3 では、余裕を見て p = λ<sub>0</sub>/(6.5 NA) ≈ 68 nm にした (theory.html の 7.3 節)。</p>
+  </div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="s8">
+  <h2>8. ODT とのつながりと式のまとめ</h2>
+  <div class="prose">
+    <p>ここまでの考え方は、このプロジェクトのあちこちで使われている。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>光で起きること</th><th>フーリエの言葉では</th><th>使っている所</th></tr></thead>
+      <tbody>
+        <tr><td>細かい縞ほど、光を大きく曲げる</td><td>縞の細かさが、光の向きになる</td><td>fdt_born_rytov.html の 2〜3 節</td></tr>
+        <tr><td>レンズで後ろ焦点面に集める</td><td>フーリエ変換</td><td>対物レンズと 4f リレー (Zemax で設計)</td></tr>
+        <tr><td>瞳で光を絞る</td><td>細かい縞を落とすフィルタ</td><td><code>odt/bpm.py</code> の瞳フィルタ</td></tr>
+        <tr><td>照明を傾ける</td><td>見える範囲 (窓) をずらす</td><td>49 方向の照明走査 (Step 3)</td></tr>
+        <tr><td>光が進む</td><td>向きごとに位相を回す</td><td>BPM の伝搬、ピントの合わせ直し (<code>odt/bpm.py</code>)</td></tr>
+        <tr><td>斜めの参照光と干渉させる</td><td>スペクトルをずらして分ける</td><td><code>odt/holography.py</code> (Step 3)</td></tr>
+        <tr><td>レンズの収差</td><td>瞳の上の位相の乱れ</td><td>Zemax の Zernike 係数を瞳関数へ (README の Step 6)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <p><b>フーリエ回折定理との関係。</b> この資料の話は、物体が薄い場合である。</p>
+    <ul>
+      <li><b>薄い物体。</b> 縞は K 空間で縦の線になり、どの高さでもエワルド球と交わる (<a href="fdt_born_rytov.html">fdt_born_rytov.html</a> の 3.3 節)。そのため、縞の横の細かさだけで光の向きが決まり、2 次元のフーリエ変換だけで済む。</li>
+      <li><b>厚い物体。</b> 縞は K 空間の点になり、エワルド球に乗った縞からしか光が出ない (同じく 3.3 節)。この場合まで含めて 3 次元に広げたのが、フーリエ回折定理である。図 7 の「窓」は、3 次元では「エワルド球の帽子」になる。</li>
+    </ul>
+  </div>
+
+  <div class="prose">
+    <p><b>主な式のまとめ。</b> 空間周波数 ν は 1 µm あたりの縞の数、q = 2πν は波数、ν<sub>N</sub> = NA/λ<sub>0</sub> は瞳が通す範囲の半径である。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>内容</th><th>式</th><th>節</th></tr></thead>
+      <tbody>
+        <tr><td>フーリエ変換</td><td>\(G(\nu) = \int g(x)\, e^{-i 2\pi \nu x}\, dx\)、\(g(x) = \int G(\nu)\, e^{i 2\pi \nu x}\, d\nu\)</td><td>1.2</td></tr>
+        <tr><td>縞の細かさと光の向き</td><td>\(\sin\theta = \lambda \nu_x\)、回折格子の式 \(\sin\theta_{\mathrm{out}} - \sin\theta_{\mathrm{in}} = \pm \lambda / d\)</td><td>2.2</td></tr>
+        <tr><td>レンズのフーリエ変換</td><td>\(U_f(u) \propto \hat U_0(u / \lambda f)\)、\(u = f \sin\theta\)</td><td>3.2</td></tr>
+        <tr><td>結像</td><td>\(\hat U_{\mathrm{img}} = P\, \hat U_{\mathrm{obj}}\)、\(U_{\mathrm{img}} = U_{\mathrm{obj}} \ast h\)、\(h = \mathcal F^{-1}[P]\)</td><td>4.2</td></tr>
+        <tr><td>見える細かさ</td><td>\(|\nu| \le \nu_N\)、斜め照明では \(|\nu' + \nu_{\mathrm{ill}}| \le \nu_N\)、集めると \(|\nu'| \le (\mathrm{NA}_{\text{照明}} + \mathrm{NA}_{\text{検出}})/\lambda_0\)</td><td>5.2</td></tr>
+        <tr><td>伝搬</td><td>\(\hat u(\mathbf q; z) = \hat u(\mathbf q; 0)\, e^{i k_z z}\)、\(k_z = \sqrt{k^2 - |\mathbf q|^2}\)</td><td>6.2</td></tr>
+        <tr><td>ホログラム</td><td>\(I = |U|^2 + |R|^2 + U R^* + U^* R\)、\(|\boldsymbol\nu_c| \ge 3 \nu_N\)</td><td>7.2</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="aside">
+    <p class="aside-title">まとめ</p>
+    <ul>
+      <li>像は縞の足し合わせで、縞 1 枚が光を決まった向きに曲げる。細かい縞ほど、大きく曲げる。</li>
+      <li>レンズは、光の向きを位置に変える (フーリエ変換)。瞳は通す向きを選ぶフィルタで、NA が見える細かさを決める。</li>
+      <li>照明を傾けると、見える範囲がずれる。向きを変えて集めると、見える細かさの限界が広がる。</li>
+      <li>光の伝搬も、ホログラムからの位相の取り出しも、スペクトルの上では単純な操作になる。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 参考文献 -->
+<section id="s9">
+  <h2>参考文献</h2>
+  <p class="note prose">番号は本文での初出順。書誌は記憶によるもので、Web では確かめていない。</p>
+  <ol class="refs">
+    <li id="ref-1"><span class="ref-no">[1]</span>J. W. Goodman, <i>Introduction to Fourier Optics</i>, 4th ed., W. H. Freeman (2017). フーリエ光学の標準的な教科書。第 3 版の邦訳『フーリエ光学』が森北出版から出ている。</li>
+    <li id="ref-2"><span class="ref-no">[2]</span>E. Abbe, "Beiträge zur Theorie des Mikroskops und der mikroskopischen Wahrnehmung," <i>Archiv für mikroskopische Anatomie</i> 9, 413–468 (1873). アッベの結像理論。</li>
+    <li id="ref-3"><span class="ref-no">[3]</span>F. Zernike, "Phase contrast, a new method for the microscopic observation of transparent objects," <i>Physica</i> 9, 686–698 (1942). 位相差顕微鏡。</li>
+    <li id="ref-4"><span class="ref-no">[4]</span>E. N. Leith and J. Upatnieks, "Reconstructed wavefronts and communication theory," <i>Journal of the Optical Society of America</i> 52(10), 1123–1130 (1962). オフアクシス・ホログラフィ。</li>
+    <li id="ref-5"><span class="ref-no">[5]</span>M. Takeda, H. Ina, and S. Kobayashi, "Fourier-transform method of fringe-pattern analysis for computer-based topography and interferometry," <i>Journal of the Optical Society of America</i> 72(1), 156–160 (1982). 縞のスペクトルの片側を切り出す方法。</li>
+    <li id="ref-6"><span class="ref-no">[6]</span>E. Cuche, P. Marquet, and C. Depeursinge, "Spatial filtering for zero-order and twin-image elimination in digital off-axis holography," <i>Applied Optics</i> 39(23), 4070–4075 (2000).</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>
