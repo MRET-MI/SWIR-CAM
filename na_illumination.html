@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAと照明角度の関係</title>
+<meta name="claude:search" content="ガルバノ走査式の光回折トモグラフィ(ODT)で、開口数NAと照明角度、検出NA、分解能、ガルバノ振り角、カメラのサンプリング条件と計測サイズ(視野)の関係を図と計算で説明する技術資料。屈折と全反射、明視野と暗視野、エワルド球と欠損コーン、4f照明光学系、オフアクシスホログラムのスペクトルを対話式の図で示す。光学設計メモ、解説ページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4f586e,#9ea7c0);--zone:light-dark(#eef2ff,#141a35);--line:light-dark(#c9d2ee,#2b3560);--cob:light-dark(#1240e0,#86a2ff);--las:light-dark(#0c9a46,#3fdc84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+header{background:#1240e0;color:#fff}
+header .band{padding-block:clamp(22px,3vw,40px)}
+h1{font:700 clamp(32px,5vw,48px)/1.1 "Space Grotesk","Noto Sans JP",sans-serif;margin:0 0 10px}
+header p{margin:0;max-width:66ch;opacity:.93}
+h2{font:700 clamp(23px,3vw,30px)/1.3 "Noto Sans JP",sans-serif;margin:0 0 16px;display:flex;gap:12px;align-items:baseline}
+h3{font-size:17px;margin:22px 0 6px}
+p,ul{max-width:72ch}
+ul{padding-left:1.2em}
+li{margin:4px 0}
+a{color:var(--cob)}
+sub{font-size:.72em}
+.n{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--cob);color:#fff;font:600 18px "Space Grotesk",sans-serif;transform:translateY(-3px)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:0 0 8px;padding:0;list-style:none;max-width:none}
+.keys li{background:var(--zone);padding:14px 16px;border-radius:6px;margin:0}
+.keys a{color:inherit;text-decoration:none;display:block}
+.keys strong{display:flex;gap:8px;align-items:center;font-size:16px;margin-bottom:4px}
+.keys .n{width:26px;height:26px;font-size:14px;transform:none}
+.keys code{font:500 15px "Space Grotesk","Noto Sans JP",sans-serif;display:block;color:var(--cob)}
+.keys span{font-size:14px;color:var(--mute)}
+nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap}
+nav.scroll a{flex:none;padding:8px 12px;border-radius:20px;background:var(--zone);color:var(--ink);text-decoration:none;font-size:14px}
+.scroll,pre{overflow-x:auto}
+section+section{border-top:1px solid var(--line)}
+figure{margin:22px 0}
+.fig{overflow-x:auto}
+.fig svg{min-width:620px}
+svg{display:block;width:100%;height:auto;font:12px "Noto Sans JP",sans-serif}
+svg text{fill:currentColor}
+svg text.bt{fill:#fff;font:600 13px "Space Grotesk",sans-serif}
+svg text.t{font-weight:700;font-size:13px}
+svg text.m{fill:var(--mute)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:80ch}
+.ax{stroke:var(--mute);stroke-dasharray:5 4;fill:none}
+.lens{fill:var(--zone);stroke:currentColor;stroke-width:1.5}
+.blk{fill:currentColor}
+.mir{stroke:currentColor;stroke-width:4}
+.fib{stroke:currentColor;stroke-width:1.5;fill:none}
+.pl{stroke:var(--mute);stroke-dasharray:3 3}
+.beam{fill:var(--las);fill-opacity:.42}
+.beam0{fill:currentColor;fill-opacity:.09}
+.refb{fill:var(--cob);fill-opacity:.42}
+.badge{fill:var(--cob)}
+.ray{stroke:var(--las);stroke-width:3;fill:none}
+.rayh{fill:var(--las)}
+.wedge{fill:var(--cob);fill-opacity:.12;stroke:var(--cob);stroke-width:1.5}
+.pup{fill:var(--zone);stroke:currentColor;stroke-width:1.5}
+.dc{fill:var(--las)}
+.arc{stroke:currentColor;fill:none}
+.l1{fill:var(--cob);fill-opacity:.10}.l2{fill:var(--mute);fill-opacity:.22}.l3{fill:var(--las);fill-opacity:.07}
+.eva{stroke:var(--las);stroke-width:2;fill:none}
+.cov{stroke:var(--cob);stroke-opacity:.16;stroke-width:4;fill:none}
+.cur{stroke:var(--las);stroke-width:3.5;fill:none}
+.ew{stroke:var(--mute);stroke-dasharray:4 4;fill:none}
+.kin{stroke:var(--mute);stroke-width:2}.kinh{fill:var(--mute)}
+.kout{stroke:var(--ink);stroke-width:2}.kouth{fill:var(--ink)}
+.K{stroke:var(--cob);stroke-width:2.5}.Kh{fill:var(--cob)}
+.lim{stroke:var(--cob);stroke-dasharray:2 4}
+.eq{font:500 17px/1.9 "Space Grotesk","Noto Sans JP",sans-serif;background:var(--zone);padding:12px 18px;border-radius:6px;overflow-x:auto;max-width:72ch;margin:14px 0}
+.eq div{white-space:nowrap}
+.eq small{font:13px "Noto Sans JP",sans-serif;color:var(--mute);margin-left:10px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px 16px;margin:12px 0}
+.ctl label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.ctl output{color:var(--ink);font:600 15px "Space Grotesk",sans-serif}
+input[type=range]{width:100%;height:44px;accent-color:var(--cob)}
+select,input[type=number]{font:16px "Space Grotesk","Noto Sans JP",sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0}
+.out div{background:var(--zone);padding:10px 14px;border-radius:6px}
+.out b{display:block;font:600 26px/1.25 "Space Grotesk",sans-serif}
+.out span{font-size:13px;color:var(--mute)}
+.out .hi b{color:var(--cob)}
+.msg{min-height:1.6em;font-size:15px;color:var(--cob);font-weight:700}
+.bars{display:grid;gap:8px;margin:14px 0;max-width:760px}
+.bars .row{display:grid;grid-template-columns:4.6em minmax(0,1fr) 10.5em;gap:10px;align-items:center;font-size:14px}
+.bars .bar{height:16px;background:var(--cob);border-radius:3px}
+.bars .v{font:500 14px "Space Grotesk","Noto Sans JP",sans-serif;white-space:nowrap}
+.refs li{font-size:15px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px;align-items:center}
+.spec svg{max-width:360px;margin:0 auto}
+.ill{fill:var(--las);fill-opacity:.16}
+.smp{fill:var(--cob);fill-opacity:.16;stroke:var(--cob);stroke-width:1.5}
+.fov{stroke:var(--cob);stroke-width:5}
+.cone line{stroke:currentColor;stroke-dasharray:5 4;stroke-width:1.3}
+.nyq{fill:none;stroke:currentColor;stroke-dasharray:5 4;stroke-width:1.5}
+.acf{fill:var(--mute);fill-opacity:.3}
+.obj{fill:var(--las);fill-opacity:.5}
+.bad{fill:#e5484d;fill-opacity:.55}
+.ng{color:#d92d33}
+footer{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="band"><div class="in">
+<h1>NAと照明角度の関係</h1>
+<p>ガルバノで照明角度を走査する光回折トモグラフィ（ODT）を設計するときの4つの基本関係を、図と計算でまとめた資料です。各章は独立して読めます。</p>
+</div></div></header>
+
+<div class="band"><div class="in">
+<ul class="keys">
+<li><a href="#angle"><strong><span class="n">1</span>照明角は試料媒質の中で決まる</strong><code>sinθ = NA<sub>ill</sub> / n<sub>試料</sub></code><span>NA<sub>ill</sub> は n<sub>試料</sub> 未満（超えると全反射）</span></a></li>
+<li><a href="#na-limit"><strong><span class="n">2</span>照明NAは対物NAを超えない</strong><code>NA<sub>ill</sub> ≤ NA<sub>obj</sub></code><span>0次光が対物瞳に入る範囲で振る。実用上は約0.9 NA<sub>obj</sub></span></a></li>
+<li><a href="#resolution"><strong><span class="n">3</span>分解能はエワルド球で決まる</strong><code>Δx ≈ λ/(NA<sub>ill</sub>+NA<sub>obj</sub>)<br>Δz ≈ λ/(n − √(n² − NA²))</code><span>光軸方向は欠損コーンのため劣る</span></a></li>
+<li><a href="#galvo"><strong><span class="n">4</span>振り角は瞳上の位置に変わる</strong><code>NA<sub>ill</sub> = M f<sub>s</sub> tanα / f<sub>c</sub></code><span>ガルバノは試料面と共役な位置に置く</span></a></li>
+<li><a href="#camera"><strong><span class="n">5</span>カメラは分解能を上げないが下げうる</strong><code>p / M<sub>tot</sub> ≤ λ / (6.24 NA<sub>obj</sub>)</code><span>厚い試料ほど広い視野が要る：W + Z·tanθ<sub>obj</sub></span></a></li>
+</ul>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 960 330" role="img" aria-label="ガルバノ式ODTの光路図。ファイバカプラで物体光と参照光に分け、ガルバノ、走査レンズ、コンデンサ、試料、対物、チューブレンズを通った物体光を参照光とビームスプリッタで合波してカメラで撮る。">
+<line x1="40" y1="150" x2="935" y2="150" class="ax"/>
+<polygon class="beam" points="48,262 72,262 72,138 48,162"/>
+<polygon class="beam" points="60,138 210,108 210,132 60,162"/>
+<polygon class="beam" points="210,108 360,120 210,132"/>
+<polygon class="beam" points="360,120 420,124.8 420,115.2"/>
+<polygon class="beam" points="420,124.8 480,154.8 480,145.2 420,115.2"/>
+<polygon class="beam" points="480,154.8 540,184.8 540,175.2 480,145.2"/>
+<polygon class="beam" points="540,184.8 600,180 540,175.2"/>
+<polygon class="beam" points="600,180 750,168 750,192"/>
+<polygon class="beam" points="750,168 900,138 900,162 750,192"/>
+<polygon class="refb" points="852,276 868,276 868,142 852,158"/>
+<polygon class="refb" points="860,142 900,134 900,150 860,158"/>
+<line x1="360" y1="92" x2="360" y2="208" class="pl"/>
+<line x1="600" y1="92" x2="600" y2="208" class="pl"/>
+<ellipse cx="210" cy="150" rx="7" ry="62" class="lens"/>
+<ellipse cx="420" cy="150" rx="7" ry="62" class="lens"/>
+<ellipse cx="540" cy="150" rx="7" ry="62" class="lens"/>
+<ellipse cx="750" cy="150" rx="7" ry="62" class="lens"/>
+<rect x="477" y="88" width="6" height="124" class="lens"/>
+<line x1="40" y1="170" x2="80" y2="130" class="mir"/>
+<rect x="50" y="262" width="20" height="14" class="blk"/>
+<rect x="850" y="276" width="20" height="14" class="blk"/>
+<rect x="845" y="135" width="30" height="30" class="lens" fill-opacity=".5"/>
+<line x1="845" y1="165" x2="875" y2="135" class="fib"/>
+<rect x="900" y="96" width="18" height="108" class="blk"/>
+<rect x="70" y="296" width="130" height="26" rx="4" class="lens"/>
+<text x="135" y="314" text-anchor="middle">2×2 ファイバカプラ</text>
+<text x="2" y="298">レーザー</text>
+<line x1="4" y1="309" x2="62" y2="309" class="fib"/><polygon points="70,309 61,305 61,313" class="blk"/>
+<path d="M100,296 V286 H60 V276" class="fib"/>
+<path d="M200,309 H860 V290" class="fib"/>
+<text x="130" y="104" text-anchor="middle" class="m">物体光</text>
+<text x="878" y="287" class="m">参照光</text>
+<g text-anchor="middle">
+<text x="60" y="62" class="t">ガルバノ</text><text x="60" y="78">試料面と共役</text>
+<text x="360" y="62" class="t">コンデンサ瞳</text><text x="360" y="78">h = f<tspan font-size="9" dy="3">s</tspan><tspan dy="-3"> tanα</tspan></text>
+<text x="480" y="62" class="t">試料</text><text x="480" y="78">照明角 θ</text>
+<text x="600" y="62" class="t">対物瞳</text><text x="600" y="78">0次光の位置</text>
+<text x="860" y="62" class="t">BS</text><text x="860" y="78">合波</text>
+<text x="210" y="232" class="t">走査レンズ</text><text x="210" y="248">f<tspan font-size="9" dy="3">s</tspan></text>
+<text x="420" y="232" class="t">コンデンサ</text><text x="420" y="248">f<tspan font-size="9" dy="3">c</tspan><tspan dy="-3">, NA</tspan><tspan font-size="9" dy="3">cond</tspan></text>
+<text x="540" y="232" class="t">対物</text><text x="540" y="248">NA<tspan font-size="9" dy="3">obj</tspan></text>
+<text x="750" y="232" class="t">チューブレンズ</text>
+<text x="909" y="232" class="t">カメラ</text>
+</g>
+<text x="958" y="248" text-anchor="end">オフアクシス</text>
+<g text-anchor="middle">
+<circle cx="60" cy="30" r="11" class="badge"/><text x="60" y="35" class="bt">4</text>
+<circle cx="360" cy="30" r="11" class="badge"/><text x="360" y="35" class="bt">4</text>
+<circle cx="480" cy="30" r="11" class="badge"/><text x="480" y="35" class="bt">1</text>
+<circle cx="540" cy="30" r="11" class="badge"/><text x="540" y="35" class="bt">2</text>
+<circle cx="600" cy="30" r="11" class="badge"/><text x="600" y="35" class="bt">3</text>
+<circle cx="909" cy="30" r="11" class="badge"/><text x="909" y="35" class="bt">5</text>
+</g>
+</svg>
+</div>
+<figcaption>図0　ガルバノ式ODTの光路（左から右へ）と、各章が扱う場所（青い番号）。緑は、ガルバノを傾けたときの物体光です。ガルバノ面・試料面・カメラ面は互いに共役（結像関係）で、コンデンサ瞳と対物瞳も共役です。そのため、ガルバノを傾けると瞳上の集光点が横に動き、試料では照明の位置は変わらず角度だけが変わります。</figcaption>
+</figure>
+</div></div>
+
+<nav class="scroll" aria-label="章">
+<a href="#angle">1 NA = n sinθ</a><a href="#na-limit">2 照明NAと対物NA</a><a href="#resolution">3 分解能とエワルド球</a><a href="#galvo">4 ガルバノの振り角</a><a href="#camera">5 カメラと計測サイズ</a><a href="#refs">参考文献</a>
+</nav>
+
+<section id="angle" class="band"><div class="in">
+<h2><span class="n">1</span>照明角は試料媒質の中で決まる</h2>
+<p>開口数 NA は、媒質の屈折率 n と、光線が光軸となす角 θ の積 n·sinθ です。平らな界面を通るたびにスネルの法則で n·sinθ が保存されるので、浸液・カバーガラス・試料媒質のどこで測っても NA は同じ値になります。変わるのは角度 θ だけで、各層の屈折率に応じて決まります。</p>
+<p>照明の横方向の波数 k<sub>⊥</sub> = NA/λ も層によらず一定です。ODTの再構成に効くのはこの k<sub>⊥</sub> なので、設計は角度ではなくNAで考えると混乱しません。</p>
+<figure>
+<div class="ctl">
+<label for="na1">照明 NA <output id="na1v">1.20</output><input type="range" id="na1" min="0.10" max="1.50" step="0.01" value="1.20"></label>
+<label for="imm">コンデンサの浸液<select id="imm"><option value="1.000">空気 n = 1.000</option><option value="1.333">水 n = 1.333</option><option value="1.470">グリセリン n = 1.470</option><option value="1.518" selected>油 n = 1.518</option></select></label>
+<label for="ns1">試料媒質の屈折率<input type="number" id="ns1" value="1.337" min="1" max="1.6" step="0.001"></label>
+</div>
+<div class="fig"><svg id="svg1" viewBox="0 0 640 300" role="img" aria-label="照明光が浸液、カバーガラス、試料媒質を通って屈折する様子。NAが試料媒質の屈折率を超えると全反射する。"></svg></div>
+<p class="msg" id="msg1" aria-live="polite"></p>
+<div class="out">
+<div><b id="th1">–</b><span>浸液中の角度</span></div>
+<div><b id="th2">–</b><span>カバーガラス中の角度</span></div>
+<div class="hi"><b id="th3">–</b><span>試料中の角度 θ</span></div>
+<div><b id="kp1">–</b><span>k<sub>⊥</sub>·λ（= NA、全層で一定）</span></div>
+</div>
+<figcaption>図1　照明光が屈折する様子（光は上から下へ進む。カバーガラスは n = 1.525 とした）。NA を大きくしていくと、試料媒質の屈折率を超えたところで全反射に変わります。</figcaption>
+</figure>
+<ul>
+<li>試料中の角度は sinθ = NA<sub>ill</sub> / n<sub>試料</sub> で決まります。水系の試料（n ≈ 1.337）で NA 1.2 なら約64°です。</li>
+<li>NA<sub>ill</sub> が n<sub>試料</sub> を超えると、カバーガラスと試料の界面で全反射し、照明光は試料に届きません。油浸のコンデンサ（NA 1.4）でも、水中の試料に使える照明NAは1.33未満です。</li>
+<li>浸液の側でも NA ≤ n<sub>浸液</sub> という制約があります。乾燥系（空気）のコンデンサでは NA は1未満に限られます。</li>
+</ul>
+</div></section>
+
+<section id="na-limit" class="band"><div class="in">
+<h2><span class="n">2</span>照明NAは対物NAを超えられない</h2>
+<p>ホログラムで測るのは、散乱されずに直進した0次光と、試料で散乱された光の和です。Rytov近似やBorn近似による再構成では、0次光（背景場）で割って散乱成分を取り出します。そのため、0次光が対物の取り込み範囲（瞳）に入っていることが前提になります。</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 740 252" role="img" aria-label="照明NAが対物NA以下なら0次光が対物瞳の内側に入って明視野になり、対物NAを超えると0次光が瞳の外に出て暗視野になることを示す2つの図。">
+<g>
+<text x="0" y="18" class="t">A　NA<tspan font-size="9" dy="3">ill</tspan><tspan dy="-3"> 0.8 ≤ NA</tspan><tspan font-size="9" dy="3">obj</tspan><tspan dy="-3"> 1.0：明視野</tspan></text>
+<path d="M70,130 L143,47.7 A110 110 0 0 1 143,212.3 Z" class="wedge"/>
+<rect x="64" y="50" width="12" height="160" class="lens" fill-opacity=".6"/>
+<line x1="13.9" y1="88.1" x2="143" y2="184.6" class="ray"/>
+<polygon points="150.1,189.8 139.1,187.8 145.1,179.8" class="rayh"/>
+<circle cx="70" cy="130" r="3" class="blk"/>
+<text x="152" y="206">0次光</text>
+<text x="70" y="244" text-anchor="middle">対物の取り込み円錐（水中 48°）</text>
+<circle cx="255" cy="130" r="70" class="pup"/>
+<line x1="255" y1="130" x2="304.5" y2="80.5" class="pl"/>
+<text x="300" y="74">NA<tspan font-size="9" dy="3">obj</tspan></text>
+<circle cx="311" cy="130" r="6" class="dc"/>
+<text x="311" y="118" text-anchor="middle">0次光</text>
+<text x="255" y="222" text-anchor="middle">対物瞳（周波数面）</text>
+</g>
+<g transform="translate(370,0)">
+<text x="0" y="18" class="t">B　NA<tspan font-size="9" dy="3">ill</tspan><tspan dy="-3"> 1.25 &gt; NA</tspan><tspan font-size="9" dy="3">obj</tspan><tspan dy="-3"> 1.0：暗視野</tspan></text>
+<path d="M70,130 L143,47.7 A110 110 0 0 1 143,212.3 Z" class="wedge"/>
+<rect x="64" y="50" width="12" height="160" class="lens" fill-opacity=".6"/>
+<line x1="45.1" y1="64.6" x2="102.0" y2="214.1" class="ray"/>
+<polygon points="105.5,223.5 97.3,215.9 106.7,212.3" class="rayh"/>
+<circle cx="70" cy="130" r="3" class="blk"/>
+<text x="112" y="226">0次光は入らない</text>
+<text x="70" y="244" text-anchor="middle"></text>
+<circle cx="255" cy="130" r="70" class="pup"/>
+<circle cx="342.5" cy="130" r="6" class="dc"/>
+<text x="342.5" y="118" text-anchor="middle">0次光</text>
+<text x="255" y="222" text-anchor="middle">瞳の外 → 背景場が測れない</text>
+</g>
+</svg>
+</div>
+<figcaption>図2　左側は試料付近の断面（光は左から右へ進み、青い扇形が対物の取り込み範囲）、右側は対物瞳です。瞳は周波数面そのもので、0次光は瞳の上の一点（中心から NA<sub>ill</sub> の位置）に集まります。例は水中（n = 1.337）、NA<sub>obj</sub> = 1.0。</figcaption>
+</figure>
+<ul>
+<li>0次光の集光点が瞳の外に出ると暗視野になり、背景場が測れなくなります。照明NAの上限を決めるのはコンデンサではなく対物です。</li>
+<li>実用上は NA<sub>ill</sub> を NA<sub>obj</sub> の9割程度に抑えます。瞳の縁では収差やけられで振幅が落ち、0次光の位置の推定も不安定になるためです。</li>
+<li>実際の照明の k<sub>⊥</sub> は、ホログラムごとに0次光ピークの位置から求めます。ガルバノへの指令値より正確で、ミラー位置のジッタも補正できます。</li>
+<li>コンデンサのNAも NA<sub>ill</sub> 以上が必要です。照明側にも対物と同等のレンズを使う構成（例：水浸 NA 1.2 同士）が一般的です。</li>
+<li>走査パターンには、円周（最大NAで一周）、らせん、格子などがあります。Guck研の装置は約150角度で1つの断層像を撮っています。</li>
+</ul>
+</div></section>
+
+<section id="resolution" class="band"><div class="in">
+<h2><span class="n">3</span>分解能はエワルド球の重なりで決まる</h2>
+<p>1回の照明で測れる散乱ポテンシャルのフーリエ成分は、K = k<sub>out</sub> − k<sub>in</sub> です。これは半径 n/λ の球面（エワルド球）の一部をなします。照明角を振るとこの球面の切れ端（キャップ）が動き、キャップが通った領域全体が測定できる周波数帯域になります。</p>
+<div class="eq">
+<div>横方向　Δx ≈ λ / (NA<sub>ill</sub> + NA<sub>obj</sub>)</div>
+<div>光軸方向　Δz ≈ λ / (n − √(n² − NA²))<small>NA<sub>ill</sub> = NA<sub>obj</sub> = NA のとき</small></div>
+</div>
+<figure>
+<div class="ctl">
+<label for="na3">NA（照明 = 検出） <output id="na3v">1.20</output><input type="range" id="na3" min="0.30" max="1.32" step="0.01" value="1.20"></label>
+<label for="ill3">いま見ている照明 <output id="ill3v">0.60 NA</output><input type="range" id="ill3" min="-1" max="1" step="0.02" value="0.6"></label>
+<label for="lam3">波長 λ (nm)<input type="number" id="lam3" value="532" min="300" max="2000" step="1"></label>
+<label for="n3">媒質の屈折率 n<input type="number" id="n3" value="1.337" min="1" max="1.7" step="0.001"></label>
+</div>
+<div class="fig"><svg id="svg3" viewBox="0 0 640 330" role="img" aria-label="周波数空間のkx-kz断面。照明角ごとのエワルド球のキャップが重なってリンゴ形の領域を埋め、kz軸のまわりに欠損コーンが残る。"></svg></div>
+<div class="out">
+<div><b id="o3a">–</b><span>試料中の最大照明角</span></div>
+<div class="hi"><b id="o3b">–</b><span>Δx（横方向）</span></div>
+<div class="hi"><b id="o3c">–</b><span>Δz（光軸方向）</span></div>
+<div><b id="o3d">–</b><span>Δz / Δx</span></div>
+</div>
+<figcaption>図3　周波数空間の kx–kz 断面（単位は 1/λ、上が光の進む向き）。青い帯はすべての照明角のキャップの重なり、緑の線はいま選んでいる照明のキャップ、点線の円はそのエワルド球です。灰色の矢印が k<sub>in</sub>、黒が k<sub>out</sub>、青が測れる成分 K = k<sub>out</sub> − k<sub>in</sub>。kz 軸のまわりはどの照明でも埋まらず、欠損コーンとして残ります。</figcaption>
+</figure>
+<h3>NA による分解能の変化（上の λ と n で計算）</h3>
+<div class="bars" id="bars"></div>
+<ul>
+<li>横方向の帯域はNAに比例して広がります。一方、光軸方向は n − √(n² − NA²) で決まるため、NAが下がると急に狭くなります。</li>
+<li>欠損コーンがあると、細胞の上面・下面がぼけ、屈折率が過小評価されます。対策には、非負制約やTV正則化を使う反復再構成（Lim 2015）や、試料回転との併用があります。</li>
+<li>分解能の定義（周期で数えるか、半値幅で数えるか）によって値が2倍程度変わります。論文の数値を比べるときは定義をそろえてください（arXiv:1806.01067）。</li>
+<li>厚い試料では Born/Rytov の単散乱近似が成り立たず、上の帯域どおりには再構成できません。マルチスライス（BPM）型の反復再構成が必要になります。</li>
+</ul>
+</div></section>
+
+<section id="galvo" class="band"><div class="in">
+<h2><span class="n">4</span>ガルバノの振り角は瞳上の位置に変わる</h2>
+<p>ガルバノは試料面と共役な位置に置きます。こうすると、ミラーを傾けても試料上の照明位置は動かず、角度だけが変わります。走査レンズとコンデンサで4f系を組むと、ガルバノの偏向角 α はコンデンサ瞳（後側焦点面）上の集光点の位置 h に変わり、その位置が試料での照明NAを決めます。</p>
+<div class="eq">
+<div>光学偏向角　α = 2φ<small>φ はガルバノの機械角</small></div>
+<div>瞳と共役な面での位置　h = f<sub>s</sub> · tanα</div>
+<div>コンデンサ瞳での位置　h′ = M · h<small>M はリレーの倍率</small></div>
+<div>照明NA　NA<sub>ill</sub> = n sinθ = h′ / f<sub>c</sub><small>コンデンサが正弦条件を満たす場合</small></div>
+<div>試料上の照明径　D<sub>s</sub> = D<sub>g</sub> · f<sub>c</sub> / (M · f<sub>s</sub>)</div>
+</div>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 600 290" role="img" aria-label="ガルバノから試料までの4f照明系。ガルバノを角度α傾けると、コンデンサ瞳上の集光点が高さhだけ動き、試料では位置を変えずに角度θで照明される。">
+<line x1="20" y1="150" x2="590" y2="150" class="ax"/>
+<polygon class="beam0" points="60,138 210,138 210,162 60,162"/>
+<polygon class="beam0" points="210,138 360,150 210,162"/>
+<polygon class="beam0" points="360,150 420,154.8 420,145.2"/>
+<polygon class="beam0" points="420,154.8 590,154.8 590,145.2 420,145.2"/>
+<polygon class="beam" points="48,240 72,240 72,138 48,162"/>
+<polygon class="beam" points="60,138 210,108 210,132 60,162"/>
+<polygon class="beam" points="210,108 360,120 210,132"/>
+<polygon class="beam" points="360,120 420,124.8 420,115.2"/>
+<polygon class="beam" points="420,124.8 480,154.8 480,145.2 420,115.2"/>
+<polygon class="beam" points="480,154.8 580,204.8 580,195.2 480,145.2"/>
+<line x1="360" y1="92" x2="360" y2="208" class="pl"/>
+<ellipse cx="210" cy="150" rx="7" ry="62" class="lens"/>
+<ellipse cx="420" cy="150" rx="7" ry="62" class="lens"/>
+<rect x="477" y="88" width="6" height="124" class="lens"/>
+<line x1="40" y1="170" x2="80" y2="130" class="mir"/>
+<circle cx="360" cy="120" r="3.5" class="dc"/>
+<path d="M112,150 A52 52 0 0 0 111,139.8" class="arc"/>
+<text x="118" y="142">α</text>
+<line x1="374" y1="150" x2="374" y2="120" class="fib"/>
+<line x1="369" y1="150" x2="379" y2="150" class="fib"/><line x1="369" y1="120" x2="379" y2="120" class="fib"/>
+<text x="382" y="140">h</text>
+<path d="M522,150 A42 42 0 0 1 517.6,168.8" class="arc"/>
+<text x="528" y="170">θ</text>
+<g text-anchor="middle">
+<text x="60" y="62" class="t">ガルバノ</text><text x="60" y="78">試料面と共役</text>
+<text x="360" y="62" class="t">コンデンサ瞳</text><text x="360" y="78">集光点が動く</text>
+<text x="480" y="62" class="t">試料</text><text x="480" y="78">位置は動かない</text>
+<text x="210" y="232" class="t">走査レンズ</text>
+<text x="420" y="232" class="t">コンデンサ</text>
+</g>
+<line x1="60" y1="262" x2="480" y2="262" class="fib"/>
+<g class="fib"><line x1="60" y1="256" x2="60" y2="268"/><line x1="210" y1="256" x2="210" y2="268"/><line x1="360" y1="256" x2="360" y2="268"/><line x1="420" y1="256" x2="420" y2="268"/><line x1="480" y1="256" x2="480" y2="268"/></g>
+<g text-anchor="middle">
+<text x="135" y="282">f<tspan font-size="9" dy="3">s</tspan></text><text x="285" y="282">f<tspan font-size="9" dy="3">s</tspan></text>
+<text x="390" y="282">f<tspan font-size="9" dy="3">c</tspan></text><text x="450" y="282">f<tspan font-size="9" dy="3">c</tspan></text>
+</g>
+</svg>
+</div>
+<figcaption>図4　ガルバノから試料までの照明部（リレーなし、M = 1）。灰色は α = 0、緑はガルバノを傾けたときのビームです。瞳上の集光点は h だけ動きますが、試料上のビームの位置は変わらず、傾き θ だけが変わります。角度は見やすいように誇張しています。</figcaption>
+</figure>
+<h3>振り角の計算</h3>
+<div class="ctl">
+<label for="c_na">目標の照明 NA<sub>ill</sub><input type="number" id="c_na" value="1.08" min="0.05" max="1.5" step="0.01"></label>
+<label for="c_nac">コンデンサ NA<sub>cond</sub><input type="number" id="c_nac" value="1.20" min="0.05" max="1.5" step="0.01"></label>
+<label for="c_mag">コンデンサの倍率<input type="number" id="c_mag" value="60" min="1" max="200" step="1"></label>
+<label for="c_ft">設計チューブレンズ焦点距離 (mm)<input type="number" id="c_ft" value="180" min="50" max="400" step="1"></label>
+<label for="c_fs">走査レンズ f<sub>s</sub> (mm)<input type="number" id="c_fs" value="100" min="5" max="1000" step="1"></label>
+<label for="c_M">リレー倍率 M<input type="number" id="c_M" value="1" min="0.1" max="10" step="0.1"></label>
+<label for="c_dg">ガルバノ上のビーム径 D<sub>g</sub> (mm)<input type="number" id="c_dg" value="5" min="0.1" max="30" step="0.1"></label>
+</div>
+<div class="out">
+<div><b id="c1">–</b><span>コンデンサ焦点距離 f<sub>c</sub></span></div>
+<div><b id="c2">–</b><span>瞳での位置 h′ ／ 瞳半径</span></div>
+<div class="hi"><b id="c3">–</b><span>光学偏向角 α</span></div>
+<div class="hi"><b id="c4">–</b><span>ガルバノ機械角 φ</span></div>
+<div><b id="c5">–</b><span>試料上の照明径 D<sub>s</sub></span></div>
+</div>
+<p class="msg" id="cmsg" aria-live="polite"></p>
+<ul>
+<li>コンデンサ瞳の半径は NA<sub>cond</sub> · f<sub>c</sub> です（f<sub>c</sub> = チューブレンズ焦点距離 ÷ 倍率）。h′ が瞳半径の9割程度に届くように、f<sub>s</sub>、M、振り角を決めます。</li>
+<li>2軸ガルバノは2枚のミラーの位置が離れているので、両方を同時に試料面と共役にはできません。そのため照明光に余分な2次の位相が乗り、試料上でビームがわずかに動きます。これを避けるには、1軸ガルバノ2台をリレーでつなぎ、それぞれを共役面に置きます（Kim 2016 レビュー）。</li>
+<li>照明径 D<sub>s</sub> は視野を覆う大きさにします。大きすぎると光の密度が下がり、小さすぎると視野の端が暗くなります。</li>
+</ul>
+</div></section>
+
+<section id="camera" class="band"><div class="in">
+<h2><span class="n">5</span>カメラは分解能を上げないが、条件を外すと下げる</h2>
+<p>分解能そのものは NA で決まり、カメラを良くしても上がりません。ただし、ホログラムを十分細かくサンプリングできないと、NA で決まる分解能まで届きません。カメラのもう一つの役割は計測サイズ（視野）を決めることで、厚い試料ほど広い視野と多くの画素が必要になります。</p>
+<div class="ctl">
+<label for="k_lam">波長 λ (nm)<input type="number" id="k_lam" value="532" min="300" max="2000" step="1"></label>
+<label for="k_nao">対物 NA<sub>obj</sub><input type="number" id="k_nao" value="1.20" min="0.05" max="1.5" step="0.01"></label>
+<label for="k_nai">照明 NA<sub>ill</sub><input type="number" id="k_nai" value="1.08" min="0.05" max="1.5" step="0.01"></label>
+<label for="k_n">媒質の屈折率 n<input type="number" id="k_n" value="1.337" min="1" max="1.7" step="0.001"></label>
+<label for="k_p">カメラ画素ピッチ p (µm)<input type="number" id="k_p" value="5.5" min="0.5" max="30" step="0.1"></label>
+<label for="k_M">総合倍率 M<sub>tot</sub><input type="number" id="k_M" value="100" min="1" max="500" step="1"></label>
+<label for="k_N">画素数（短辺）N<input type="number" id="k_N" value="2048" min="64" max="10000" step="1"></label>
+<label for="k_W">試料の横幅 W (µm)<input type="number" id="k_W" value="50" min="1" max="5000" step="1"></label>
+<label for="k_Z">試料の厚さ Z (µm)<input type="number" id="k_Z" value="30" min="0" max="5000" step="1"></label>
+<label for="k_ang">照明角の数<input type="number" id="k_ang" value="150" min="1" max="5000" step="1"></label>
+<label for="k_fps">フレームレート (fps)<input type="number" id="k_fps" value="100" min="1" max="100000" step="1"></label>
+</div>
+
+<h3>ホログラムのサンプリング条件</h3>
+<p>オフアクシスのホログラムをフーリエ変換すると、中央に自己相関項（半径 2NA<sub>obj</sub>/λ）、その両側に物体光の項（半径 NA<sub>obj</sub>/λ）が並びます。照明角を振っても、0次光は常に瞳の中にあるので、物体光の項の大きさは変わりません。物体光の項が自己相関項と重ならず、しかもナイキスト周波数の内側に収まる画素サイズが必要です。キャリア（参照光の傾き）を斜め45°にすると、条件が最も緩くなります。</p>
+<div class="eq">
+<div>試料面での画素サイズ　p<sub>s</sub> = p / M<sub>tot</sub></div>
+<div>斜め45°キャリア　p<sub>s</sub> ≤ λ / (6.24 NA<sub>obj</sub>)<small>6.24 = 2(1 + 3/√2)</small></div>
+<div>水平キャリア　p<sub>s</sub> ≤ λ / (8 NA<sub>obj</sub>)</div>
+</div>
+<figure>
+<div class="two">
+<div class="spec"><svg id="svg5" viewBox="0 0 320 320" role="img" aria-label="オフアクシスホログラムのフーリエスペクトル。ナイキストの正方形の中に、中央の自己相関項と斜め方向の物体光の項が並ぶ。"></svg></div>
+<div>
+<div class="out">
+<div><b id="k1">–</b><span>試料面での画素 p<sub>s</sub></span></div>
+<div><b id="k2">–</b><span>許される上限（斜めキャリア）</span></div>
+<div class="hi"><b id="k3">–</b><span>必要な総合倍率</span></div>
+</div>
+<p class="msg" id="kmsg1" aria-live="polite"></p>
+</div>
+</div>
+<figcaption>図5　ホログラムのフーリエスペクトル（試料面に換算した空間周波数）。点線の正方形がカメラのナイキスト周波数、灰色の円が自己相関項、緑の円が物体光の項（必要最小限のキャリアに置いた場合）です。物体光の項が正方形からはみ出すと赤くなり、エイリアシングで分解能が落ちます。</figcaption>
+</figure>
+
+<h3>計測サイズ（視野）</h3>
+<p>カメラは焦点面を撮ります。厚さ Z の試料では、焦点面から Z/2 離れた点で散乱された光が、焦点面に換算すると最大 (Z/2)·tanθ<sub>obj</sub> だけ外側に広がります。この光まで視野に入れないと、再構成の端に乱れが出ます。照明も、斜めに入る分だけ試料の前後でずれるので、照明径にも余裕が要ります。</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 600 300" role="img" aria-label="厚い試料の断面図。焦点面から離れた点で散乱された光は焦点面で外側に広がるため、必要な視野は試料の横幅より広くなる。斜めの照明も試料の前後でずれるため、照明径にも余裕が要る。">
+<polygon points="180,6.1 420,144.7 420,293.9 180,155.3" class="ill"/>
+<line x1="300" y1="20" x2="300" y2="286" class="pl"/>
+<rect x="240" y="110" width="120" height="80" rx="10" class="smp"/>
+<line x1="300" y1="59.7" x2="300" y2="240.3" class="fov"/>
+<g class="cone"><line x1="360" y1="110" x2="300" y2="59.7"/><line x1="360" y1="110" x2="300" y2="160.3"/><line x1="360" y1="190" x2="300" y2="240.3"/><line x1="360" y1="190" x2="300" y2="139.7"/></g>
+<circle cx="360" cy="110" r="3.5" class="blk"/><circle cx="360" cy="190" r="3.5" class="blk"/>
+<line x1="374" y1="110" x2="374" y2="190" class="fib"/><line x1="369" y1="110" x2="379" y2="110" class="fib"/><line x1="369" y1="190" x2="379" y2="190" class="fib"/>
+<text x="384" y="155">W</text>
+<line x1="240" y1="206" x2="360" y2="206" class="fib"/><line x1="240" y1="201" x2="240" y2="211" class="fib"/><line x1="360" y1="201" x2="360" y2="211" class="fib"/>
+<text x="300" y="224" text-anchor="middle">Z</text>
+<text x="300" y="14" text-anchor="middle" class="m">焦点面（カメラと共役）</text>
+<text x="232" y="66" text-anchor="end" class="t">必要な視野</text>
+<text x="232" y="82" text-anchor="end">W + Z·tanθ<tspan font-size="9" dy="3">obj</tspan></text>
+<text x="308" y="52">(Z/2)·tanθ<tspan font-size="9" dy="3">obj</tspan></text>
+<text x="428" y="232" class="t">斜めの照明</text>
+<text x="428" y="248">幅 ≥ W + Z·tanθ<tspan font-size="9" dy="3">ill</tspan></text>
+<text x="300" y="155" text-anchor="middle" class="m">試料</text>
+</svg>
+</div>
+<figcaption>図6　厚い試料の断面（光は左から右へ進む）。黒い点のように試料の端で焦点面から離れた点で散乱された光は、焦点面では点線の範囲まで広がって見えます。青い線が必要な視野です。薄い緑の帯は斜めの照明で、試料の前面と後面で上下にずれます。角度は見やすいように小さく描いています。</figcaption>
+</figure>
+<div class="eq">
+<div>視野　FOV = N · p<sub>s</sub></div>
+<div>必要な視野　FOV ≥ W + Z · tanθ<sub>obj</sub><small>sinθ<sub>obj</sub> = NA<sub>obj</sub> / n</small></div>
+<div>必要な画素数　N ≥ (W + Z · tanθ<sub>obj</sub>) / p<sub>s</sub></div>
+<div>必要な照明径　D<sub>s</sub> ≥ W + Z · tanθ<sub>ill</sub></div>
+<div>1断層の撮影時間　T = 照明角の数 / フレームレート</div>
+</div>
+<div class="out">
+<div><b id="k4">–</b><span>いまの視野 N·p<sub>s</sub></span></div>
+<div class="hi"><b id="k5">–</b><span>必要な視野</span></div>
+<div><b id="k6">–</b><span>必要な画素数（いまの p<sub>s</sub>）</span></div>
+<div><b id="k7">–</b><span>必要な画素数（p<sub>s</sub> を上限にした場合）</span></div>
+<div><b id="k8">–</b><span>必要な照明径 D<sub>s</sub></span></div>
+<div><b id="k9">–</b><span>1断層の撮影時間</span></div>
+</div>
+<p class="msg" id="kmsg2" aria-live="polite"></p>
+<p>高NAで厚い試料を撮ろうとすると、tanθ<sub>obj</sub> が大きい（水中 NA 1.2 で約2）ため、必要な視野は試料の厚さの約2倍ずつ広がります。一方で画素は λ/(6.24 NA) 以下に細かくしなければならないので、必要な画素数は「NA × 視野」に比例して急に増えます。厚いオルガノイドを高NAで撮るときは、これがカメラ選びの最大の制約になります。</p>
+
+<h3>そのほかのカメラ性能</h3>
+<ul>
+<li><b>フルウェル容量とビット深度</b>：位相の雑音は、1画素に入る光電子数の平方根にほぼ反比例します。フルウェルが大きいほど、また干渉縞のコントラストを高く保つほど、屈折率の精度が上がります。12 bit 以上が目安です。複数フレームの平均や、照明角を増やすことでも雑音は下がります。</li>
+<li><b>フレームレート</b>：1断層の撮影時間を決めます。生きた試料が動くと、角度ごとに試料がずれて再構成がぼけます。ガルバノは十分速いので、通常はカメラが律速になります。</li>
+<li><b>露光時間</b>：短いほど、振動による干渉縞のぶれに強くなります。光量（レーザー出力）との兼ね合いで決めます。</li>
+<li><b>グローバルシャッター</b>：ガルバノと同期して1フレームに1つの照明角を撮るため、全画素が同時に露光するグローバルシャッターが向いています。ローリングシャッターでは、1フレームの中に複数の照明角が混ざることがあります。</li>
+<li><b>波長での量子効率</b>：可視光では問題になりにくい一方、近赤外では Si センサの感度が下がります。波長を長くする場合は量子効率を確認してください。</li>
+</ul>
+</div></section>
+
+<section id="refs" class="band"><div class="in">
+<h2>参考文献</h2>
+<ul class="refs">
+<li>Sung Y. et al., "Optical diffraction tomography for high resolution live cell imaging," <i>Opt. Express</i> 17(1), 266–277 (2009).　ガルバノとオフアクシス干渉計を使う基本構成</li>
+<li>Kim K. et al., "Optical diffraction tomography techniques for the study of cell pathophysiology," <i>J. Biomed. Photonics &amp; Eng.</i> 2(2), 020201 (2016). <a href="https://arxiv.org/pdf/1603.00592">arXiv:1603.00592</a>　ガルバノとDMDの比較、2軸ガルバノの注意点</li>
+<li>Schlüßler R. et al., "Correlative all-optical quantification of mass density and mechanics of subcellular compartments with fluorescence specificity," <i>eLife</i> 11, e68490 (2022). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8816383/">PMC8816383</a>　ファイバカプラ分岐と2軸ガルバノ（約150角度）</li>
+<li>"Generalized quantification of three-dimensional resolution in optical diffraction tomography using the projection of maximal spatial bandwidths," <a href="https://arxiv.org/pdf/1806.01067">arXiv:1806.01067</a>　ODTの3次元分解能の定義</li>
+<li>Lim J. et al., "Comparative study of iterative reconstruction algorithms for missing cone problems in optical diffraction tomography," <i>Opt. Express</i> 23(13), 16933 (2015).　欠損コーンへの対処</li>
+</ul>
+<footer><p>分解能の値は定義によって約2倍変わります。ここでは周期で数える定義（Δx = λ/2NA）を使っています。</p></footer>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const r2d=r=>r*180/Math.PI;
+const fx=(x,d)=>Number.isFinite(x)?x.toFixed(d):'–';
+const num=(id,def)=>{const v=parseFloat($(id).value);return Number.isFinite(v)&&v>0?v:def};
+function arrow(x1,y1,x2,y2,c){const a=Math.atan2(y2-y1,x2-x1),h=10,w=5,ca=Math.cos(a),sa=Math.sin(a);
+ const p=[[x2,y2],[x2-h*ca+w*sa,y2-h*sa-w*ca],[x2-h*ca-w*sa,y2-h*sa+w*ca]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+ return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x2-h*.8*ca).toFixed(1)}" y2="${(y2-h*.8*sa).toFixed(1)}" class="${c}"/><polygon points="${p}" class="${c}h"/>`}
+
+function draw1(){
+ const NA=+$('na1').value, ni=+$('imm').value, ns=num('ns1',1.337), ng=1.525, X=300;
+ $('na1v').textContent=NA.toFixed(2);
+ let s=`<rect x="0" y="20" width="640" height="90" class="l1"/><rect x="0" y="110" width="640" height="40" class="l2"/><rect x="0" y="150" width="640" height="140" class="l3"/>`;
+ s+=`<text x="12" y="42">浸液 n = ${ni.toFixed(3)}</text><text x="12" y="135">カバーガラス n = 1.525</text><text x="12" y="174">試料媒質 n = ${ns.toFixed(3)}</text>`;
+ let msg='', t=[NaN,NaN,NaN];
+ if(NA>=ni){msg='NA ≥ n（浸液）なので、この浸液ではこの照明NAは作れません。'}
+ else{
+  t[0]=Math.asin(NA/ni); t[1]=Math.asin(NA/ng);
+  const x0=X-90*Math.tan(t[0]), x2=X+40*Math.tan(t[1]);
+  s+=`<line x1="${X}" y1="24" x2="${X}" y2="146" class="ax"/><line x1="${x2.toFixed(1)}" y1="114" x2="${x2.toFixed(1)}" y2="286" class="ax"/>`;
+  s+=`<line x1="${x0.toFixed(1)}" y1="20" x2="${X}" y2="110" class="ray"/><line x1="${X}" y1="110" x2="${x2.toFixed(1)}" y2="150" class="ray"/>`;
+  if(NA<ns){
+   t[2]=Math.asin(NA/ns);
+   let x3=x2+140*Math.tan(t[2]), y3=290;
+   if(x3>630){x3=630;y3=150+(630-x2)/Math.tan(t[2])}
+   s+=arrow(x2,150,x3,y3,'ray');
+   const R=44;
+   s+=`<path d="M${x2.toFixed(1)},${150+R} A${R} ${R} 0 0 0 ${(x2+R*Math.sin(t[2])).toFixed(1)},${(150+R*Math.cos(t[2])).toFixed(1)}" class="arc"/>`;
+   s+=`<text x="${(x2+(R+14)*Math.sin(t[2]/2)-4).toFixed(1)}" y="${(150+(R+14)*Math.cos(t[2]/2)+4).toFixed(1)}">θ</text>`;
+  }else{
+   msg='NA ≥ n（試料）なので、ガラスと試料の界面で全反射します。試料側にはエバネッセント波しか届きません。';
+   const x4=x2+40*Math.tan(t[1]);
+   s+=arrow(x2,150,x4,110,'ray');
+   s+=`<path d="M${(x2-30).toFixed(1)},160 q7.5,-7 15,0 t15,0 t15,0 t15,0" class="eva"/><text x="${(x2+36).toFixed(1)}" y="176">全反射（エバネッセント波）</text>`;
+  }
+ }
+ $('svg1').innerHTML=s;
+ $('msg1').textContent=msg;
+ ['th1','th2','th3'].forEach((id,i)=>{$(id).textContent=Number.isFinite(t[i])?r2d(t[i]).toFixed(1)+'°':'–'});
+ $('kp1').textContent=NA<ni?NA.toFixed(2):'–';
+}
+
+function draw3(){
+ const n=num('n3',1.337), lam=num('lam3',532), u=+$('ill3').value;
+ const na=Math.min(+$('na3').value,n*0.99);
+ $('na3v').textContent=na.toFixed(2); $('ill3v').textContent=u.toFixed(2)+' NA';
+ const W=640,H=330,ox=320,oy=165,sc=280/(2*n);
+ const P=(kx,kz)=>[ox+kx*sc,oy-kz*sc];
+ const sq=b=>Math.sqrt(n*n-b*b);
+ const cap=a=>{const q=[];for(let j=0;j<=48;j++){const b=-na+2*na*j/48;const p=P(b-a,sq(b)-sq(a));q.push(p[0].toFixed(1)+','+p[1].toFixed(1))}return q.join(' ')};
+ let s=`<line x1="16" y1="${oy}" x2="${W-16}" y2="${oy}" class="ax"/><line x1="${ox}" y1="8" x2="${ox}" y2="${H-8}" class="ax"/>`;
+ s+=`<text x="${W-18}" y="${oy-8}" text-anchor="end">k<tspan font-size="9" dy="3">x</tspan></text><text x="${ox+8}" y="20">k<tspan font-size="9" dy="3">z</tspan></text>`;
+ for(let i=0;i<=44;i++){const a=-na+2*na*i/44;s+=`<polyline points="${cap(a)}" class="cov"/>`}
+ const kz=n-sq(na);
+ const [lx]=P(2*na,0), [,ty]=P(0,kz), [,by]=P(0,-kz);
+ s+=`<line x1="${lx.toFixed(1)}" y1="${oy-12}" x2="${lx.toFixed(1)}" y2="${oy+12}" class="lim"/><line x1="${(2*ox-lx).toFixed(1)}" y1="${oy-12}" x2="${(2*ox-lx).toFixed(1)}" y2="${oy+12}" class="lim"/>`;
+ s+=`<text x="${(lx).toFixed(1)}" y="${oy+28}" text-anchor="middle">2NA</text>`;
+ s+=`<line x1="${ox-60}" y1="${ty.toFixed(1)}" x2="${ox+60}" y2="${ty.toFixed(1)}" class="lim"/><line x1="${ox-60}" y1="${by.toFixed(1)}" x2="${ox+60}" y2="${by.toFixed(1)}" class="lim"/>`;
+ s+=`<text x="${ox-64}" y="${(ty+4).toFixed(1)}" text-anchor="end">n − √(n² − NA²)</text>`;
+ s+=`<text x="${ox+10}" y="${(oy-(kz*sc)*0.55).toFixed(1)}" class="m">欠損コーン</text>`;
+ const a=u*na, C=P(-a,-sq(a));
+ s+=`<circle cx="${C[0].toFixed(1)}" cy="${C[1].toFixed(1)}" r="${(n*sc).toFixed(1)}" class="ew"/>`;
+ s+=`<polyline points="${cap(a)}" class="cur"/>`;
+ const b=-na*0.5*Math.sign(u||1), E=P(b-a,sq(b)-sq(a));
+ s+=arrow(C[0],C[1],ox,oy,'kin')+arrow(C[0],C[1],E[0],E[1],'kout')+arrow(ox,oy,E[0],E[1],'K');
+ const mid=(p,q,dx,dy,t,c)=>`<text x="${((p[0]+q[0])/2+dx).toFixed(1)}" y="${((p[1]+q[1])/2+dy).toFixed(1)}" class="${c||''}" text-anchor="middle">${t}</text>`;
+ s+=mid(C,[ox,oy],a>=0?-22:22,40,'k<tspan font-size="9" dy="3">in</tspan>','m');
+ s+=mid(C,E,a>=0?-26:26,30,'k<tspan font-size="9" dy="3">out</tspan>');
+ s+=mid([ox,oy],E,0,-10,'K');
+ $('svg3').innerHTML=s;
+ const th=Math.asin(na/n), dx=lam/(2*na), dz=lam/kz;
+ $('o3a').textContent=r2d(th).toFixed(1)+'°';
+ $('o3b').textContent=dx.toFixed(0)+' nm';
+ $('o3c').textContent=dz>=1000?(dz/1000).toFixed(2)+' µm':dz.toFixed(0)+' nm';
+ $('o3d').textContent=(dz/dx).toFixed(1)+' 倍';
+ const list=[0.6,0.8,1.0,1.1,1.2,1.3].filter(v=>v<n);
+ const rows=list.map(v=>({v,dx:lam/(2*v),dz:lam/(n-sq(v))}));
+ const mx=Math.max(...rows.map(r=>r.dz));
+ $('bars').innerHTML=rows.map(r=>`<div class="row"><span>NA ${r.v.toFixed(1)}</span><div class="bar" style="width:${(100*r.dz/mx).toFixed(1)}%"></div><span class="v">Δz ${(r.dz/1000).toFixed(2)} µm・Δx ${r.dx.toFixed(0)} nm</span></div>`).join('');
+}
+
+function calc(){
+ const na=num('c_na',1.08), nac=num('c_nac',1.2), mag=num('c_mag',60), ft=num('c_ft',180), fs=num('c_fs',100), M=num('c_M',1), dg=num('c_dg',5);
+ const fc=ft/mag, R=nac*fc, hp=na*fc, h=hp/M, al=Math.atan(h/fs), ds=dg*fc/(M*fs);
+ $('c1').textContent=fc.toFixed(2)+' mm';
+ $('c2').textContent=hp.toFixed(2)+' / '+R.toFixed(2)+' mm';
+ $('c3').textContent='±'+r2d(al).toFixed(2)+'°';
+ $('c4').textContent='±'+r2d(al/2).toFixed(2)+'°';
+ $('c5').textContent=ds>=1?ds.toFixed(2)+' mm':(ds*1000).toFixed(0)+' µm';
+ $('cmsg').textContent=na>nac?'目標の照明NAがコンデンサNAを超えています（瞳の外）。':'瞳半径の '+(100*hp/R).toFixed(0)+'% まで使います。';
+}
+
+function cam(){
+ const lam=num('k_lam',532)/1000, nao=num('k_nao',1.2), nai=num('k_nai',1.08), n=num('k_n',1.337), p=num('k_p',5.5), M=num('k_M',100), N=num('k_N',2048);
+ const W=num('k_W',50), Zv=parseFloat($('k_Z').value), Z=Number.isFinite(Zv)&&Zv>=0?Zv:30, ang=num('k_ang',150), fps=num('k_fps',100);
+ const ps=p/M, psMax=lam/(6.24*nao), ok=ps<=psMax;
+ const r=nao/lam, F=1/(2*ps), c=3*r/Math.SQRT2;
+ const ext=Math.max(F,c+r,2*r)*1.06, sc=150/ext, o=160;
+ let s=`<rect x="${(o-F*sc).toFixed(1)}" y="${(o-F*sc).toFixed(1)}" width="${(2*F*sc).toFixed(1)}" height="${(2*F*sc).toFixed(1)}" class="nyq"/>`;
+ s+=`<circle cx="${o}" cy="${o}" r="${(2*r*sc).toFixed(1)}" class="acf"/>`;
+ const cls=(c+r)<=F?'obj':'bad';
+ s+=`<circle cx="${(o+c*sc).toFixed(1)}" cy="${(o-c*sc).toFixed(1)}" r="${(r*sc).toFixed(1)}" class="${cls}"/><circle cx="${(o-c*sc).toFixed(1)}" cy="${(o+c*sc).toFixed(1)}" r="${(r*sc).toFixed(1)}" class="${cls}"/>`;
+ s+=`<text x="${o}" y="${o+4}" text-anchor="middle">自己相関</text>`;
+ s+=`<text x="${(o+c*sc).toFixed(1)}" y="${(o-c*sc+4).toFixed(1)}" text-anchor="middle">物体光</text>`;
+ s+=`<text x="${(o-c*sc).toFixed(1)}" y="${(o+c*sc+4).toFixed(1)}" text-anchor="middle">共役像</text>`;
+ s+=`<text x="${(o-F*sc+4).toFixed(1)}" y="${(o-F*sc-5).toFixed(1)}" class="m">ナイキスト ±${F.toFixed(1)} /µm</text>`;
+ $('svg5').innerHTML=s;
+ $('k1').textContent=(ps*1000).toFixed(0)+' nm';
+ $('k2').textContent=(psMax*1000).toFixed(0)+' nm';
+ $('k3').textContent=(p/psMax).toFixed(0)+' 倍以上';
+ const m1=$('kmsg1'); m1.className='msg'+(ok?'':' ng');
+ m1.textContent=ok?'サンプリング条件を満たしています（上限の '+(100*ps/psMax).toFixed(0)+'%）。':'画素が粗すぎます。総合倍率を '+(p/psMax).toFixed(0)+' 倍以上にするか、画素ピッチの小さいカメラを選んでください。';
+ const to=Math.tan(Math.asin(Math.min(nao/n,0.999))), ti=Math.tan(Math.asin(Math.min(nai/n,0.999)));
+ const fov=N*ps, req=W+Z*to, ds=W+Z*ti, T=ang/fps;
+ const um=v=>v>=1000?(v/1000).toFixed(2)+' mm':v.toFixed(0)+' µm';
+ $('k4').textContent=um(fov);
+ $('k5').textContent=um(req);
+ $('k6').textContent=Math.ceil(req/ps).toLocaleString()+' px';
+ $('k7').textContent=Math.ceil(req/psMax).toLocaleString()+' px';
+ $('k8').textContent=um(ds);
+ $('k9').textContent=T>=1?T.toFixed(2)+' s':(T*1000).toFixed(0)+' ms';
+ const m2=$('kmsg2'); m2.className='msg'+(fov>=req?'':' ng');
+ m2.textContent=fov>=req?'視野は足りています（必要な視野の '+(100*fov/req).toFixed(0)+'%）。':'視野が '+um(req-fov)+' 足りません。画素数を増やすか、試料を小さく・薄くするか、NAを下げる必要があります。';
+}
+
+['na1','imm','ns1'].forEach(id=>$(id).addEventListener('input',draw1));
+['k_lam','k_nao','k_nai','k_n','k_p','k_M','k_N','k_W','k_Z','k_ang','k_fps'].forEach(id=>$(id).addEventListener('input',cam));
+['na3','ill3','lam3','n3'].forEach(id=>$(id).addEventListener('input',draw3));
+['c_na','c_nac','c_mag','c_ft','c_fs','c_M','c_dg'].forEach(id=>$(id).addEventListener('input',calc));
+draw1(); draw3(); calc(); cam();
+}
+</script>
+</body>
+</html>
